@@ -1,0 +1,333 @@
+{
+  "name": "Menu",
+  "objects": [
+    {
+      "id": 1,
+      "name": "Main Camera",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "Camera",
+          "enabled": true,
+          "background": "#6fb7ff",
+          "zoom": 1
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Ground",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            -230
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "enabled": true,
+          "shape": "Rectangle",
+          "image": "",
+          "color": "#8b5a2b",
+          "size": [
+            1000,
+            80
+          ],
+          "flipX": false,
+          "flipY": false,
+          "sortingOrder": 0,
+          "columns": 1,
+          "rows": 1,
+          "frame": 0,
+          "screenSpace": false
+        }
+      ],
+      "children": [
+        {
+          "id": 2,
+          "name": "Grass",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                0,
+                32
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Rectangle",
+              "image": "",
+              "color": "#4caf50",
+              "size": [
+                1000,
+                16
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 1,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Robot",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            -300,
+            -118
+          ],
+          "rotation": 0,
+          "scale": [
+            2,
+            2
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "enabled": true,
+          "shape": "Rectangle",
+          "image": "sprites/player_sheet.png",
+          "color": "#ffffff",
+          "size": [
+            48,
+            64
+          ],
+          "flipX": false,
+          "flipY": false,
+          "sortingOrder": 5,
+          "columns": 4,
+          "rows": 1,
+          "frame": 0,
+          "screenSpace": false
+        },
+        {
+          "type": "SpriteAnimator",
+          "enabled": true,
+          "clips": "idle:0, run:1-2, jump:3",
+          "clip": "run",
+          "fps": 8,
+          "loop": true,
+          "playing": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Title",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            480,
+            70
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "TextRenderer",
+          "enabled": true,
+          "text": "Mini Platformer",
+          "fontSize": 64,
+          "color": "#ffffff",
+          "alignment": "Center",
+          "bold": true,
+          "screenSpace": true,
+          "sortingOrder": 100
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Subtitle",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            480,
+            150
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "TextRenderer",
+          "enabled": true,
+          "text": "QtMiniEngine 範例遊戲",
+          "fontSize": 22,
+          "color": "#e8f4ff",
+          "alignment": "Center",
+          "bold": false,
+          "screenSpace": true,
+          "sortingOrder": 100
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Start Button",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            360,
+            220
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "UIButton",
+          "enabled": true,
+          "text": "▶  開始遊戲",
+          "size": [
+            240,
+            60
+          ],
+          "fontSize": 24,
+          "textColor": "#ffffff",
+          "normalColor": "#3478d2",
+          "hoverColor": "#5096f0",
+          "pressedColor": "#2355a0",
+          "cornerRadius": 12,
+          "target": "",
+          "method": "load:Main",
+          "interactable": true,
+          "sortingOrder": 200
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Quit Button",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            360,
+            300
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "UIButton",
+          "enabled": true,
+          "text": "離開",
+          "size": [
+            240,
+            60
+          ],
+          "fontSize": 24,
+          "textColor": "#ffffff",
+          "normalColor": "#555a66",
+          "hoverColor": "#6b7180",
+          "pressedColor": "#3e424b",
+          "cornerRadius": 12,
+          "target": "",
+          "method": "quit",
+          "interactable": true,
+          "sortingOrder": 200
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Best",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            480,
+            390
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "TextRenderer",
+          "enabled": true,
+          "text": "最佳紀錄：—",
+          "fontSize": 22,
+          "color": "#ffffff",
+          "alignment": "Center",
+          "bold": false,
+          "screenSpace": true,
+          "sortingOrder": 100
+        },
+        {
+          "type": "Script",
+          "enabled": true,
+          "script": "scripts/MenuScreen.js",
+          "fields": {}
+        }
+      ]
+    }
+  ]
+}

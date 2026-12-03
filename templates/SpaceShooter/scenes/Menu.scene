@@ -1,0 +1,272 @@
+{
+  "name": "Menu",
+  "objects": [
+    {
+      "id": 1,
+      "name": "Main Camera",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "Camera",
+          "enabled": true,
+          "background": "#0b0d1a",
+          "zoom": 1
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Starfield",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            320
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "ParticleSystem",
+          "enabled": true,
+          "emitting": true,
+          "rate": 25,
+          "burst": 0,
+          "duration": 0,
+          "maxParticles": 400,
+          "lifetime": 10,
+          "speed": 70,
+          "speedRandom": 0.6,
+          "direction": -90,
+          "spread": 0,
+          "gravityScale": 0,
+          "startSize": 3,
+          "endSize": 3,
+          "startColor": "#ffffff",
+          "endColor": "#ffffff",
+          "shape": "Circle",
+          "emitRadius": 500,
+          "sortingOrder": -20
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Ship",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            -10
+          ],
+          "rotation": 0,
+          "scale": [
+            2,
+            2
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "enabled": true,
+          "shape": "Rectangle",
+          "image": "sprites/ship_sheet.png",
+          "color": "#ffffff",
+          "size": [
+            60,
+            56
+          ],
+          "flipX": false,
+          "flipY": false,
+          "sortingOrder": 5,
+          "columns": 2,
+          "rows": 1,
+          "frame": 0,
+          "screenSpace": false
+        },
+        {
+          "type": "SpriteAnimator",
+          "enabled": true,
+          "clips": "",
+          "clip": "",
+          "fps": 12,
+          "loop": true,
+          "playing": true
+        },
+        {
+          "type": "Script",
+          "enabled": true,
+          "script": "scripts/MenuShip.js",
+          "fields": {}
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Title",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            480,
+            60
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "TextRenderer",
+          "enabled": true,
+          "text": "SPACE SHOOTER",
+          "fontSize": 64,
+          "color": "#ffffff",
+          "alignment": "Center",
+          "bold": true,
+          "screenSpace": true,
+          "sortingOrder": 100
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "High",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            480,
+            150
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "TextRenderer",
+          "enabled": true,
+          "text": "HIGH SCORE 0",
+          "fontSize": 24,
+          "color": "#ffd23f",
+          "alignment": "Center",
+          "bold": false,
+          "screenSpace": true,
+          "sortingOrder": 100
+        },
+        {
+          "type": "Script",
+          "enabled": true,
+          "script": "scripts/MenuScreen.js",
+          "fields": {}
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Start Button",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            360,
+            400
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "UIButton",
+          "enabled": true,
+          "text": "▶  START",
+          "size": [
+            240,
+            60
+          ],
+          "fontSize": 24,
+          "textColor": "#ffffff",
+          "normalColor": "#3478d2",
+          "hoverColor": "#5096f0",
+          "pressedColor": "#2355a0",
+          "cornerRadius": 12,
+          "target": "",
+          "method": "load:Game",
+          "interactable": true,
+          "sortingOrder": 200
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Quit Button",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            360,
+            470
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "UIButton",
+          "enabled": true,
+          "text": "QUIT",
+          "size": [
+            240,
+            50
+          ],
+          "fontSize": 20,
+          "textColor": "#ffffff",
+          "normalColor": "#555a66",
+          "hoverColor": "#6b7180",
+          "pressedColor": "#3e424b",
+          "cornerRadius": 12,
+          "target": "",
+          "method": "quit",
+          "interactable": true,
+          "sortingOrder": 200
+        }
+      ]
+    }
+  ]
+}

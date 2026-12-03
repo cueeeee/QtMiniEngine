@@ -1,0 +1,50 @@
+{
+  "id": 1002,
+  "name": "CoinBurst",
+  "active": true,
+  "components": [
+    {
+      "type": "Transform",
+      "enabled": true,
+      "position": [
+        0,
+        0
+      ],
+      "rotation": 0,
+      "scale": [
+        1,
+        1
+      ]
+    },
+    {
+      "type": "ParticleSystem",
+      "enabled": true,
+      "emitting": false,
+      "rate": 0,
+      "burst": 18,
+      "duration": 0,
+      "maxParticles": 500,
+      "lifetime": 0.45,
+      "speed": 180,
+      "speedRandom": 0.3,
+      "direction": 90,
+      "spread": 360,
+      "gravityScale": 0,
+      "startSize": 9,
+      "endSize": 1,
+      "startColor": "#fff3a0",
+      "endColor": "#00ffb400",
+      "shape": "Circle",
+      "emitRadius": 0,
+      "sortingOrder": 10
+    },
+    {
+      "type": "Script",
+      "enabled": true,
+      "script": "scripts/AutoDestroy.js",
+      "fields": {
+        "lifetime": 1
+      }
+    }
+  ]
+}

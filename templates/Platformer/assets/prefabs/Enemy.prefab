@@ -1,0 +1,61 @@
+{
+  "id": 1001,
+  "name": "Enemy",
+  "active": true,
+  "components": [
+    {
+      "type": "Transform",
+      "enabled": true,
+      "position": [
+        0,
+        0
+      ],
+      "rotation": 0,
+      "scale": [
+        1,
+        1
+      ]
+    },
+    {
+      "type": "SpriteRenderer",
+      "enabled": true,
+      "shape": "Rectangle",
+      "image": "sprites/enemy.png",
+      "color": "#ffffff",
+      "size": [
+        48,
+        40
+      ],
+      "flipX": false,
+      "flipY": false,
+      "sortingOrder": 3,
+      "columns": 1,
+      "rows": 1,
+      "frame": 0,
+      "screenSpace": false
+    },
+    {
+      "type": "BoxCollider2D",
+      "enabled": true,
+      "size": [
+        44,
+        36
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "isTrigger": true
+    },
+    {
+      "type": "Script",
+      "enabled": true,
+      "script": "scripts/Patrol.js",
+      "fields": {
+        "range": 120,
+        "speed": 90
+      }
+    }
+  ],
+  "tag": "Enemy"
+}

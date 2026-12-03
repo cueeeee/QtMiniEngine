@@ -1,0 +1,549 @@
+{
+  "name": "Game",
+  "objects": [
+    {
+      "id": 1,
+      "name": "Main Camera",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "Camera",
+          "enabled": true,
+          "background": "#0b0d1a",
+          "zoom": 1
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Starfield",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            320
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "ParticleSystem",
+          "enabled": true,
+          "emitting": true,
+          "rate": 25,
+          "burst": 0,
+          "duration": 0,
+          "maxParticles": 400,
+          "lifetime": 10,
+          "speed": 70,
+          "speedRandom": 0.6,
+          "direction": -90,
+          "spread": 0,
+          "gravityScale": 0,
+          "startSize": 3,
+          "endSize": 3,
+          "startColor": "#ffffff",
+          "endColor": "#ffffff",
+          "shape": "Circle",
+          "emitRadius": 500,
+          "sortingOrder": -20
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "GameManager",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "Script",
+          "enabled": true,
+          "script": "scripts/GameManager.js",
+          "fields": {
+            "spawnInterval": 1.2
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Ship",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            -200
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "enabled": true,
+          "shape": "Rectangle",
+          "image": "sprites/ship_sheet.png",
+          "color": "#ffffff",
+          "size": [
+            60,
+            56
+          ],
+          "flipX": false,
+          "flipY": false,
+          "sortingOrder": 5,
+          "columns": 2,
+          "rows": 1,
+          "frame": 0,
+          "screenSpace": false
+        },
+        {
+          "type": "SpriteAnimator",
+          "enabled": true,
+          "clips": "",
+          "clip": "",
+          "fps": 12,
+          "loop": true,
+          "playing": true
+        },
+        {
+          "type": "Rigidbody2D",
+          "enabled": true,
+          "bodyType": "Dynamic",
+          "mass": 1,
+          "gravityScale": 0,
+          "drag": 6,
+          "bounciness": 0,
+          "velocity": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "CircleCollider2D",
+          "enabled": true,
+          "radius": 22,
+          "offset": [
+            0,
+            0
+          ],
+          "isTrigger": true
+        },
+        {
+          "type": "Script",
+          "enabled": true,
+          "script": "scripts/Ship.js",
+          "fields": {
+            "speed": 420,
+            "fireRate": 8
+          }
+        }
+      ],
+      "tag": "Player",
+      "children": [
+        {
+          "id": 4,
+          "name": "Thruster",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                0,
+                -30
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "ParticleSystem",
+              "enabled": true,
+              "emitting": true,
+              "rate": 60,
+              "burst": 0,
+              "duration": 0,
+              "maxParticles": 500,
+              "lifetime": 0.35,
+              "speed": 140,
+              "speedRandom": 0.3,
+              "direction": -90,
+              "spread": 25,
+              "gravityScale": 0,
+              "startSize": 10,
+              "endSize": 1,
+              "startColor": "#ffb347",
+              "endColor": "#00ff3c00",
+              "shape": "Circle",
+              "emitRadius": 0,
+              "sortingOrder": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "ScoreText",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            20,
+            14
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "TextRenderer",
+          "enabled": true,
+          "text": "SCORE 0",
+          "fontSize": 28,
+          "color": "#ffffff",
+          "alignment": "Left",
+          "bold": true,
+          "screenSpace": true,
+          "sortingOrder": 100
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "HighText",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            940,
+            14
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "TextRenderer",
+          "enabled": true,
+          "text": "HIGH 0",
+          "fontSize": 22,
+          "color": "#9aa4b2",
+          "alignment": "Right",
+          "bold": false,
+          "screenSpace": true,
+          "sortingOrder": 100
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "HintText",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            480,
+            505
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "TextRenderer",
+          "enabled": true,
+          "text": "WASD / 方向鍵 移動　Space 或滑鼠左鍵 射擊　Esc 暫停",
+          "fontSize": 18,
+          "color": "#9aa4b2",
+          "alignment": "Center",
+          "bold": false,
+          "screenSpace": true,
+          "sortingOrder": 100
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "PauseText",
+      "active": false,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            480,
+            240
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "TextRenderer",
+          "enabled": true,
+          "text": "❚❚  PAUSED",
+          "fontSize": 48,
+          "color": "#ffffff",
+          "alignment": "Center",
+          "bold": true,
+          "screenSpace": true,
+          "sortingOrder": 100
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "GameOver",
+      "active": false,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        }
+      ],
+      "children": [
+        {
+          "id": 10,
+          "name": "Panel",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                230,
+                120
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Rectangle",
+              "image": "",
+              "color": "#c8000000",
+              "size": [
+                500,
+                300
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 150,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": true
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "name": "Title",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                480,
+                150
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "TextRenderer",
+              "enabled": true,
+              "text": "GAME OVER",
+              "fontSize": 56,
+              "color": "#ff6b6b",
+              "alignment": "Center",
+              "bold": true,
+              "screenSpace": true,
+              "sortingOrder": 160
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "name": "FinalScore",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                480,
+                235
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "TextRenderer",
+              "enabled": true,
+              "text": "SCORE 0",
+              "fontSize": 30,
+              "color": "#ffffff",
+              "alignment": "Center",
+              "bold": false,
+              "screenSpace": true,
+              "sortingOrder": 160
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "name": "Retry Button",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                250,
+                320
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "UIButton",
+              "enabled": true,
+              "text": "再來一次",
+              "size": [
+                220,
+                60
+              ],
+              "fontSize": 24,
+              "textColor": "#ffffff",
+              "normalColor": "#3478d2",
+              "hoverColor": "#5096f0",
+              "pressedColor": "#2355a0",
+              "cornerRadius": 12,
+              "target": "",
+              "method": "load:Game",
+              "interactable": true,
+              "sortingOrder": 200
+            }
+          ]
+        },
+        {
+          "id": 14,
+          "name": "Menu Button",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                490,
+                320
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "UIButton",
+              "enabled": true,
+              "text": "主選單",
+              "size": [
+                220,
+                60
+              ],
+              "fontSize": 24,
+              "textColor": "#ffffff",
+              "normalColor": "#555a66",
+              "hoverColor": "#6b7180",
+              "pressedColor": "#3e424b",
+              "cornerRadius": 12,
+              "target": "",
+              "method": "load:Menu",
+              "interactable": true,
+              "sortingOrder": 200
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

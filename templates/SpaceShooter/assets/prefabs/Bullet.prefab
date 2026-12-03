@@ -1,0 +1,70 @@
+{
+  "id": 1000,
+  "name": "Bullet",
+  "active": true,
+  "components": [
+    {
+      "type": "Transform",
+      "enabled": true,
+      "position": [
+        0,
+        0
+      ],
+      "rotation": 0,
+      "scale": [
+        1,
+        1
+      ]
+    },
+    {
+      "type": "SpriteRenderer",
+      "enabled": true,
+      "shape": "Rectangle",
+      "image": "",
+      "color": "#ffe066",
+      "size": [
+        6,
+        20
+      ],
+      "flipX": false,
+      "flipY": false,
+      "sortingOrder": 4,
+      "columns": 1,
+      "rows": 1,
+      "frame": 0,
+      "screenSpace": false
+    },
+    {
+      "type": "Rigidbody2D",
+      "enabled": true,
+      "bodyType": "Kinematic",
+      "mass": 1,
+      "gravityScale": 0,
+      "drag": 0,
+      "bounciness": 0,
+      "velocity": [
+        0,
+        0
+      ]
+    },
+    {
+      "type": "CircleCollider2D",
+      "enabled": true,
+      "radius": 6,
+      "offset": [
+        0,
+        0
+      ],
+      "isTrigger": true
+    },
+    {
+      "type": "Script",
+      "enabled": true,
+      "script": "scripts/Bullet.js",
+      "fields": {
+        "speed": 750
+      }
+    }
+  ],
+  "tag": "Bullet"
+}

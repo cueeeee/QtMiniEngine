@@ -1,0 +1,72 @@
+{
+  "id": 1001,
+  "name": "Asteroid",
+  "active": true,
+  "components": [
+    {
+      "type": "Transform",
+      "enabled": true,
+      "position": [
+        0,
+        0
+      ],
+      "rotation": 0,
+      "scale": [
+        1,
+        1
+      ]
+    },
+    {
+      "type": "SpriteRenderer",
+      "enabled": true,
+      "shape": "Rectangle",
+      "image": "sprites/asteroid.png",
+      "color": "#ffffff",
+      "size": [
+        64,
+        64
+      ],
+      "flipX": false,
+      "flipY": false,
+      "sortingOrder": 2,
+      "columns": 1,
+      "rows": 1,
+      "frame": 0,
+      "screenSpace": false
+    },
+    {
+      "type": "Rigidbody2D",
+      "enabled": true,
+      "bodyType": "Kinematic",
+      "mass": 1,
+      "gravityScale": 0,
+      "drag": 0,
+      "bounciness": 0,
+      "velocity": [
+        0,
+        0
+      ]
+    },
+    {
+      "type": "CircleCollider2D",
+      "enabled": true,
+      "radius": 28,
+      "offset": [
+        0,
+        0
+      ],
+      "isTrigger": true
+    },
+    {
+      "type": "Script",
+      "enabled": true,
+      "script": "scripts/Asteroid.js",
+      "fields": {
+        "hp": 3,
+        "minSpeed": 80,
+        "maxSpeed": 200
+      }
+    }
+  ],
+  "tag": "Asteroid"
+}

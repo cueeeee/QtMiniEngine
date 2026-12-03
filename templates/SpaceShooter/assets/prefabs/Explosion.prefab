@@ -1,0 +1,50 @@
+{
+  "id": 1002,
+  "name": "Explosion",
+  "active": true,
+  "components": [
+    {
+      "type": "Transform",
+      "enabled": true,
+      "position": [
+        0,
+        0
+      ],
+      "rotation": 0,
+      "scale": [
+        1,
+        1
+      ]
+    },
+    {
+      "type": "ParticleSystem",
+      "enabled": true,
+      "emitting": false,
+      "rate": 0,
+      "burst": 45,
+      "duration": 0,
+      "maxParticles": 500,
+      "lifetime": 0.7,
+      "speed": 230,
+      "speedRandom": 0.7,
+      "direction": 90,
+      "spread": 360,
+      "gravityScale": 0,
+      "startSize": 16,
+      "endSize": 1,
+      "startColor": "#ffdd66",
+      "endColor": "#00ff3c1e",
+      "shape": "Circle",
+      "emitRadius": 0,
+      "sortingOrder": 20
+    },
+    {
+      "type": "Script",
+      "enabled": true,
+      "script": "scripts/AutoDestroy.js",
+      "fields": {
+        "lifetime": 1.2
+      }
+    }
+  ]
+}

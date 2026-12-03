@@ -1,0 +1,1743 @@
+{
+  "name": "Main",
+  "objects": [
+    {
+      "id": 11,
+      "name": "Main Camera",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            60
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "Camera",
+          "enabled": true,
+          "background": "#6fb7ff",
+          "zoom": 1
+        },
+        {
+          "type": "Script",
+          "enabled": true,
+          "script": "scripts/CameraFollow.js",
+          "fields": {
+            "target": "Player",
+            "minX": -50,
+            "maxX": 2200
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "GameManager",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "Script",
+          "enabled": true,
+          "script": "scripts/GameManager.js",
+          "fields": {}
+        },
+        {
+          "type": "AudioSource",
+          "enabled": true,
+          "clip": "audio/coin.wav",
+          "volume": 0.7,
+          "loop": false,
+          "playOnStart": false
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "name": "Clouds",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        }
+      ],
+      "children": [
+        {
+          "id": 13,
+          "name": "Cloud",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                -250,
+                220
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Rectangle",
+              "image": "sprites/cloud.png",
+              "color": "#ffffff",
+              "size": [
+                128,
+                48
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": -10,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            }
+          ]
+        },
+        {
+          "id": 14,
+          "name": "Cloud",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                450,
+                260
+              ],
+              "rotation": 0,
+              "scale": [
+                1.4,
+                1.4
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Rectangle",
+              "image": "sprites/cloud.png",
+              "color": "#ffffff",
+              "size": [
+                128,
+                48
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": -10,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            }
+          ]
+        },
+        {
+          "id": 15,
+          "name": "Cloud",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                1200,
+                230
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Rectangle",
+              "image": "sprites/cloud.png",
+              "color": "#ffffff",
+              "size": [
+                128,
+                48
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": -10,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            }
+          ]
+        },
+        {
+          "id": 16,
+          "name": "Cloud",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                1900,
+                270
+              ],
+              "rotation": 0,
+              "scale": [
+                1.2,
+                1.2
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Rectangle",
+              "image": "sprites/cloud.png",
+              "color": "#ffffff",
+              "size": [
+                128,
+                48
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": -10,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "name": "Level",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        }
+      ],
+      "children": [
+        {
+          "id": 19,
+          "name": "Ground A",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                100,
+                -240
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Rectangle",
+              "image": "",
+              "color": "#8b5a2b",
+              "size": [
+                1000,
+                80
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 0,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            },
+            {
+              "type": "BoxCollider2D",
+              "enabled": true,
+              "size": [
+                1000,
+                80
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "isTrigger": false
+            }
+          ],
+          "tag": "Ground",
+          "children": [
+            {
+              "id": 18,
+              "name": "Grass",
+              "active": true,
+              "components": [
+                {
+                  "type": "Transform",
+                  "enabled": true,
+                  "position": [
+                    0,
+                    32.0
+                  ],
+                  "rotation": 0,
+                  "scale": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "type": "SpriteRenderer",
+                  "enabled": true,
+                  "shape": "Rectangle",
+                  "image": "",
+                  "color": "#4caf50",
+                  "size": [
+                    1000,
+                    16
+                  ],
+                  "flipX": false,
+                  "flipY": false,
+                  "sortingOrder": 1,
+                  "columns": 1,
+                  "rows": 1,
+                  "frame": 0,
+                  "screenSpace": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 21,
+          "name": "Ground B",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                1120,
+                -240
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Rectangle",
+              "image": "",
+              "color": "#8b5a2b",
+              "size": [
+                640,
+                80
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 0,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            },
+            {
+              "type": "BoxCollider2D",
+              "enabled": true,
+              "size": [
+                640,
+                80
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "isTrigger": false
+            }
+          ],
+          "tag": "Ground",
+          "children": [
+            {
+              "id": 20,
+              "name": "Grass",
+              "active": true,
+              "components": [
+                {
+                  "type": "Transform",
+                  "enabled": true,
+                  "position": [
+                    0,
+                    32.0
+                  ],
+                  "rotation": 0,
+                  "scale": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "type": "SpriteRenderer",
+                  "enabled": true,
+                  "shape": "Rectangle",
+                  "image": "",
+                  "color": "#4caf50",
+                  "size": [
+                    640,
+                    16
+                  ],
+                  "flipX": false,
+                  "flipY": false,
+                  "sortingOrder": 1,
+                  "columns": 1,
+                  "rows": 1,
+                  "frame": 0,
+                  "screenSpace": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 23,
+          "name": "Ground C",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                2080,
+                -240
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Rectangle",
+              "image": "",
+              "color": "#8b5a2b",
+              "size": [
+                860,
+                80
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 0,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            },
+            {
+              "type": "BoxCollider2D",
+              "enabled": true,
+              "size": [
+                860,
+                80
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "isTrigger": false
+            }
+          ],
+          "tag": "Ground",
+          "children": [
+            {
+              "id": 22,
+              "name": "Grass",
+              "active": true,
+              "components": [
+                {
+                  "type": "Transform",
+                  "enabled": true,
+                  "position": [
+                    0,
+                    32.0
+                  ],
+                  "rotation": 0,
+                  "scale": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "type": "SpriteRenderer",
+                  "enabled": true,
+                  "shape": "Rectangle",
+                  "image": "",
+                  "color": "#4caf50",
+                  "size": [
+                    860,
+                    16
+                  ],
+                  "flipX": false,
+                  "flipY": false,
+                  "sortingOrder": 1,
+                  "columns": 1,
+                  "rows": 1,
+                  "frame": 0,
+                  "screenSpace": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 24,
+          "name": "Platform 1",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                330,
+                -60
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Rectangle",
+              "image": "",
+              "color": "#c8763b",
+              "size": [
+                180,
+                28
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 0,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            },
+            {
+              "type": "BoxCollider2D",
+              "enabled": true,
+              "size": [
+                180,
+                28
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "isTrigger": false
+            }
+          ],
+          "tag": "Ground"
+        },
+        {
+          "id": 25,
+          "name": "Platform 2",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                900,
+                -110
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Rectangle",
+              "image": "",
+              "color": "#c8763b",
+              "size": [
+                160,
+                28
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 0,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            },
+            {
+              "type": "BoxCollider2D",
+              "enabled": true,
+              "size": [
+                160,
+                28
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "isTrigger": false
+            }
+          ],
+          "tag": "Ground"
+        },
+        {
+          "id": 26,
+          "name": "Lift",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                1550,
+                -150
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Rectangle",
+              "image": "",
+              "color": "#9e9e9e",
+              "size": [
+                140,
+                26
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 0,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            },
+            {
+              "type": "BoxCollider2D",
+              "enabled": true,
+              "size": [
+                140,
+                26
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "isTrigger": false
+            },
+            {
+              "type": "Script",
+              "enabled": true,
+              "script": "scripts/MovingPlatform.js",
+              "fields": {
+                "distance": 260,
+                "period": 4,
+                "vertical": true
+              }
+            }
+          ],
+          "tag": "Ground"
+        },
+        {
+          "id": 27,
+          "name": "Platform 3",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                1330,
+                90
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Rectangle",
+              "image": "",
+              "color": "#c8763b",
+              "size": [
+                200,
+                28
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 0,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            },
+            {
+              "type": "BoxCollider2D",
+              "enabled": true,
+              "size": [
+                200,
+                28
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "isTrigger": false
+            }
+          ],
+          "tag": "Ground"
+        },
+        {
+          "id": 28,
+          "name": "Platform 4",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                2050,
+                30
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Rectangle",
+              "image": "",
+              "color": "#c8763b",
+              "size": [
+                160,
+                28
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 0,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            },
+            {
+              "type": "BoxCollider2D",
+              "enabled": true,
+              "size": [
+                160,
+                28
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "isTrigger": false
+            }
+          ],
+          "tag": "Ground"
+        },
+        {
+          "id": 29,
+          "name": "Ball",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                -60,
+                200
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Ellipse",
+              "image": "",
+              "color": "#ff7a59",
+              "size": [
+                50,
+                50
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 2,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            },
+            {
+              "type": "Rigidbody2D",
+              "enabled": true,
+              "bodyType": "Dynamic",
+              "mass": 1,
+              "gravityScale": 1,
+              "drag": 0,
+              "bounciness": 0.55,
+              "velocity": [
+                0,
+                0
+              ]
+            },
+            {
+              "type": "CircleCollider2D",
+              "enabled": true,
+              "radius": 25,
+              "offset": [
+                0,
+                0
+              ],
+              "isTrigger": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "name": "Coins",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        }
+      ],
+      "children": [
+        {
+          "id": 1,
+          "name": "Coin 1",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                -150,
+                -130
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Ellipse",
+              "image": "",
+              "color": "#ffd23f",
+              "size": [
+                30,
+                30
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 2,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            },
+            {
+              "type": "BoxCollider2D",
+              "enabled": true,
+              "size": [
+                30,
+                30
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "isTrigger": true
+            },
+            {
+              "type": "Script",
+              "enabled": true,
+              "script": "scripts/Coin.js",
+              "fields": {}
+            }
+          ],
+          "tag": "Coin",
+          "prefab": "prefabs/Coin.prefab"
+        },
+        {
+          "id": 2,
+          "name": "Coin 2",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                300,
+                20
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Ellipse",
+              "image": "",
+              "color": "#ffd23f",
+              "size": [
+                30,
+                30
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 2,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            },
+            {
+              "type": "BoxCollider2D",
+              "enabled": true,
+              "size": [
+                30,
+                30
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "isTrigger": true
+            },
+            {
+              "type": "Script",
+              "enabled": true,
+              "script": "scripts/Coin.js",
+              "fields": {}
+            }
+          ],
+          "tag": "Coin",
+          "prefab": "prefabs/Coin.prefab"
+        },
+        {
+          "id": 3,
+          "name": "Coin 3",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                360,
+                20
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Ellipse",
+              "image": "",
+              "color": "#ffd23f",
+              "size": [
+                30,
+                30
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 2,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            },
+            {
+              "type": "BoxCollider2D",
+              "enabled": true,
+              "size": [
+                30,
+                30
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "isTrigger": true
+            },
+            {
+              "type": "Script",
+              "enabled": true,
+              "script": "scripts/Coin.js",
+              "fields": {}
+            }
+          ],
+          "tag": "Coin",
+          "prefab": "prefabs/Coin.prefab"
+        },
+        {
+          "id": 4,
+          "name": "Coin 4",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                900,
+                -40
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Ellipse",
+              "image": "",
+              "color": "#ffd23f",
+              "size": [
+                30,
+                30
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 2,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            },
+            {
+              "type": "BoxCollider2D",
+              "enabled": true,
+              "size": [
+                30,
+                30
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "isTrigger": true
+            },
+            {
+              "type": "Script",
+              "enabled": true,
+              "script": "scripts/Coin.js",
+              "fields": {}
+            }
+          ],
+          "tag": "Coin",
+          "prefab": "prefabs/Coin.prefab"
+        },
+        {
+          "id": 5,
+          "name": "Coin 5",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                1300,
+                120
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Ellipse",
+              "image": "",
+              "color": "#ffd23f",
+              "size": [
+                30,
+                30
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 2,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            },
+            {
+              "type": "BoxCollider2D",
+              "enabled": true,
+              "size": [
+                30,
+                30
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "isTrigger": true
+            },
+            {
+              "type": "Script",
+              "enabled": true,
+              "script": "scripts/Coin.js",
+              "fields": {}
+            }
+          ],
+          "tag": "Coin",
+          "prefab": "prefabs/Coin.prefab"
+        },
+        {
+          "id": 6,
+          "name": "Coin 6",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                1360,
+                120
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Ellipse",
+              "image": "",
+              "color": "#ffd23f",
+              "size": [
+                30,
+                30
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 2,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            },
+            {
+              "type": "BoxCollider2D",
+              "enabled": true,
+              "size": [
+                30,
+                30
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "isTrigger": true
+            },
+            {
+              "type": "Script",
+              "enabled": true,
+              "script": "scripts/Coin.js",
+              "fields": {}
+            }
+          ],
+          "tag": "Coin",
+          "prefab": "prefabs/Coin.prefab"
+        },
+        {
+          "id": 7,
+          "name": "Coin 7",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                1800,
+                -130
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Ellipse",
+              "image": "",
+              "color": "#ffd23f",
+              "size": [
+                30,
+                30
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 2,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            },
+            {
+              "type": "BoxCollider2D",
+              "enabled": true,
+              "size": [
+                30,
+                30
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "isTrigger": true
+            },
+            {
+              "type": "Script",
+              "enabled": true,
+              "script": "scripts/Coin.js",
+              "fields": {}
+            }
+          ],
+          "tag": "Coin",
+          "prefab": "prefabs/Coin.prefab"
+        },
+        {
+          "id": 8,
+          "name": "Coin 8",
+          "active": true,
+          "components": [
+            {
+              "type": "Transform",
+              "enabled": true,
+              "position": [
+                2050,
+                60
+              ],
+              "rotation": 0,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            {
+              "type": "SpriteRenderer",
+              "enabled": true,
+              "shape": "Ellipse",
+              "image": "",
+              "color": "#ffd23f",
+              "size": [
+                30,
+                30
+              ],
+              "flipX": false,
+              "flipY": false,
+              "sortingOrder": 2,
+              "columns": 1,
+              "rows": 1,
+              "frame": 0,
+              "screenSpace": false
+            },
+            {
+              "type": "BoxCollider2D",
+              "enabled": true,
+              "size": [
+                30,
+                30
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "isTrigger": true
+            },
+            {
+              "type": "Script",
+              "enabled": true,
+              "script": "scripts/Coin.js",
+              "fields": {}
+            }
+          ],
+          "tag": "Coin",
+          "prefab": "prefabs/Coin.prefab"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Enemy",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            450,
+            -178
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "enabled": true,
+          "shape": "Rectangle",
+          "image": "sprites/enemy.png",
+          "color": "#ffffff",
+          "size": [
+            48,
+            40
+          ],
+          "flipX": false,
+          "flipY": false,
+          "sortingOrder": 3,
+          "columns": 1,
+          "rows": 1,
+          "frame": 0,
+          "screenSpace": false
+        },
+        {
+          "type": "BoxCollider2D",
+          "enabled": true,
+          "size": [
+            44,
+            36
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "isTrigger": true
+        },
+        {
+          "type": "Script",
+          "enabled": true,
+          "script": "scripts/Patrol.js",
+          "fields": {
+            "range": 120,
+            "speed": 90
+          }
+        }
+      ],
+      "tag": "Enemy",
+      "prefab": "prefabs/Enemy.prefab"
+    },
+    {
+      "id": 10,
+      "name": "Enemy",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            1150,
+            -178
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "enabled": true,
+          "shape": "Rectangle",
+          "image": "sprites/enemy.png",
+          "color": "#ffffff",
+          "size": [
+            48,
+            40
+          ],
+          "flipX": false,
+          "flipY": false,
+          "sortingOrder": 3,
+          "columns": 1,
+          "rows": 1,
+          "frame": 0,
+          "screenSpace": false
+        },
+        {
+          "type": "BoxCollider2D",
+          "enabled": true,
+          "size": [
+            44,
+            36
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "isTrigger": true
+        },
+        {
+          "type": "Script",
+          "enabled": true,
+          "script": "scripts/Patrol.js",
+          "fields": {
+            "range": 160,
+            "speed": 120
+          }
+        }
+      ],
+      "tag": "Enemy",
+      "prefab": "prefabs/Enemy.prefab"
+    },
+    {
+      "id": 32,
+      "name": "Goal",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            2380,
+            -130
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "enabled": true,
+          "shape": "Rectangle",
+          "image": "sprites/flag.png",
+          "color": "#ffffff",
+          "size": [
+            40,
+            140
+          ],
+          "flipX": false,
+          "flipY": false,
+          "sortingOrder": 1,
+          "columns": 1,
+          "rows": 1,
+          "frame": 0,
+          "screenSpace": false
+        },
+        {
+          "type": "BoxCollider2D",
+          "enabled": true,
+          "size": [
+            40,
+            140
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "isTrigger": true
+        },
+        {
+          "type": "ParticleSystem",
+          "enabled": true,
+          "emitting": true,
+          "rate": 12,
+          "burst": 0,
+          "duration": 0,
+          "maxParticles": 500,
+          "lifetime": 1.2,
+          "speed": 40,
+          "speedRandom": 0.3,
+          "direction": 90,
+          "spread": 40,
+          "gravityScale": 0,
+          "startSize": 8,
+          "endSize": 0,
+          "startColor": "#fff7a0",
+          "endColor": "#00ffffff",
+          "shape": "Circle",
+          "emitRadius": 20,
+          "sortingOrder": 10
+        }
+      ],
+      "tag": "Goal"
+    },
+    {
+      "id": 33,
+      "name": "Player",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            -250,
+            -150
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "enabled": true,
+          "shape": "Rectangle",
+          "image": "sprites/player_sheet.png",
+          "color": "#ffffff",
+          "size": [
+            48,
+            64
+          ],
+          "flipX": false,
+          "flipY": false,
+          "sortingOrder": 5,
+          "columns": 4,
+          "rows": 1,
+          "frame": 0,
+          "screenSpace": false
+        },
+        {
+          "type": "SpriteAnimator",
+          "enabled": true,
+          "clips": "idle:0, run:1-2, jump:3",
+          "clip": "idle",
+          "fps": 8,
+          "loop": true,
+          "playing": true
+        },
+        {
+          "type": "Rigidbody2D",
+          "enabled": true,
+          "bodyType": "Dynamic",
+          "mass": 1,
+          "gravityScale": 1,
+          "drag": 0,
+          "bounciness": 0,
+          "velocity": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "BoxCollider2D",
+          "enabled": true,
+          "size": [
+            40,
+            62
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "isTrigger": false
+        },
+        {
+          "type": "Script",
+          "enabled": true,
+          "script": "scripts/Player.js",
+          "fields": {}
+        }
+      ],
+      "tag": "Player"
+    },
+    {
+      "id": 34,
+      "name": "ScoreText",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            20,
+            16
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "TextRenderer",
+          "enabled": true,
+          "text": "金幣 0 / 0",
+          "fontSize": 30,
+          "color": "#ffffff",
+          "alignment": "Left",
+          "bold": true,
+          "screenSpace": true,
+          "sortingOrder": 100
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "name": "TimeText",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            940,
+            16
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "TextRenderer",
+          "enabled": true,
+          "text": "0.0 秒",
+          "fontSize": 26,
+          "color": "#ffffff",
+          "alignment": "Right",
+          "bold": false,
+          "screenSpace": true,
+          "sortingOrder": 100
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "name": "HintText",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            480,
+            500
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "TextRenderer",
+          "enabled": true,
+          "text": "← → 移動　Space 跳躍　踩敵人頭頂消滅牠　走到旗子過關　Esc 回選單",
+          "fontSize": 18,
+          "color": "#ffffff",
+          "alignment": "Center",
+          "bold": false,
+          "screenSpace": true,
+          "sortingOrder": 100
+        }
+      ]
+    }
+  ]
+}

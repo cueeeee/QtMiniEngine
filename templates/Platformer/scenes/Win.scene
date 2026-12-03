@@ -1,0 +1,544 @@
+{
+  "name": "Win",
+  "objects": [
+    {
+      "id": 1,
+      "name": "Main Camera",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "Camera",
+          "enabled": true,
+          "background": "#20232a",
+          "zoom": 1
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Title",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            140
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "TextRenderer",
+          "enabled": true,
+          "text": "🎉 過關！",
+          "fontSize": 80,
+          "color": "#ffd23f",
+          "alignment": "Center",
+          "bold": true,
+          "screenSpace": false,
+          "sortingOrder": 100
+        },
+        {
+          "type": "Script",
+          "enabled": true,
+          "script": "scripts/WinScreen.js",
+          "fields": {}
+        },
+        {
+          "type": "AudioSource",
+          "enabled": true,
+          "clip": "audio/win.wav",
+          "volume": 0.8,
+          "loop": false,
+          "playOnStart": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Result",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            60
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "TextRenderer",
+          "enabled": true,
+          "text": "金幣 0 / 0",
+          "fontSize": 34,
+          "color": "#ffffff",
+          "alignment": "Center",
+          "bold": false,
+          "screenSpace": false,
+          "sortingOrder": 100
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Record",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            15
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "TextRenderer",
+          "enabled": true,
+          "text": "",
+          "fontSize": 24,
+          "color": "#7ee787",
+          "alignment": "Center",
+          "bold": false,
+          "screenSpace": false,
+          "sortingOrder": 100
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Again Button",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            240,
+            330
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "UIButton",
+          "enabled": true,
+          "text": "再玩一次",
+          "size": [
+            240,
+            60
+          ],
+          "fontSize": 24,
+          "textColor": "#ffffff",
+          "normalColor": "#3478d2",
+          "hoverColor": "#5096f0",
+          "pressedColor": "#2355a0",
+          "cornerRadius": 12,
+          "target": "",
+          "method": "load:Main",
+          "interactable": true,
+          "sortingOrder": 200
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Menu Button",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            500,
+            330
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "UIButton",
+          "enabled": true,
+          "text": "主選單",
+          "size": [
+            240,
+            60
+          ],
+          "fontSize": 24,
+          "textColor": "#ffffff",
+          "normalColor": "#555a66",
+          "hoverColor": "#6b7180",
+          "pressedColor": "#3e424b",
+          "cornerRadius": 12,
+          "target": "",
+          "method": "load:Menu",
+          "interactable": true,
+          "sortingOrder": 200
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Floor",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            -250
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "enabled": true,
+          "shape": "Rectangle",
+          "image": "",
+          "color": "#3a3f4b",
+          "size": [
+            960,
+            40
+          ],
+          "flipX": false,
+          "flipY": false,
+          "sortingOrder": 0,
+          "columns": 1,
+          "rows": 1,
+          "frame": 0,
+          "screenSpace": false
+        },
+        {
+          "type": "BoxCollider2D",
+          "enabled": true,
+          "size": [
+            960,
+            40
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "isTrigger": false
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Wall L",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            -500,
+            0
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "BoxCollider2D",
+          "enabled": true,
+          "size": [
+            40,
+            600
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "isTrigger": false
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Wall R",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            500,
+            0
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "BoxCollider2D",
+          "enabled": true,
+          "size": [
+            40,
+            600
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "isTrigger": false
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "BoxTemplate",
+      "active": false,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            400
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "enabled": true,
+          "shape": "Rectangle",
+          "image": "",
+          "color": "#ff6b6b",
+          "size": [
+            40,
+            40
+          ],
+          "flipX": false,
+          "flipY": false,
+          "sortingOrder": 0,
+          "columns": 1,
+          "rows": 1,
+          "frame": 0,
+          "screenSpace": false
+        },
+        {
+          "type": "Rigidbody2D",
+          "enabled": true,
+          "bodyType": "Dynamic",
+          "mass": 1,
+          "gravityScale": 1,
+          "drag": 0,
+          "bounciness": 0.45,
+          "velocity": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "BoxCollider2D",
+          "enabled": true,
+          "size": [
+            40,
+            40
+          ],
+          "offset": [
+            0,
+            0
+          ],
+          "isTrigger": false
+        },
+        {
+          "type": "Script",
+          "enabled": true,
+          "script": "scripts/AutoDestroy.js",
+          "fields": {
+            "lifetime": 6
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "BallTemplate",
+      "active": false,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            400
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "enabled": true,
+          "shape": "Ellipse",
+          "image": "",
+          "color": "#48dbfb",
+          "size": [
+            40,
+            40
+          ],
+          "flipX": false,
+          "flipY": false,
+          "sortingOrder": 0,
+          "columns": 1,
+          "rows": 1,
+          "frame": 0,
+          "screenSpace": false
+        },
+        {
+          "type": "Rigidbody2D",
+          "enabled": true,
+          "bodyType": "Dynamic",
+          "mass": 1,
+          "gravityScale": 1,
+          "drag": 0,
+          "bounciness": 0.7,
+          "velocity": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "CircleCollider2D",
+          "enabled": true,
+          "radius": 20,
+          "offset": [
+            0,
+            0
+          ],
+          "isTrigger": false
+        },
+        {
+          "type": "Script",
+          "enabled": true,
+          "script": "scripts/AutoDestroy.js",
+          "fields": {
+            "lifetime": 6
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Spawner",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            0
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "Script",
+          "enabled": true,
+          "script": "scripts/Spawner.js",
+          "fields": {
+            "interval": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Confetti",
+      "active": true,
+      "components": [
+        {
+          "type": "Transform",
+          "enabled": true,
+          "position": [
+            0,
+            300
+          ],
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "ParticleSystem",
+          "enabled": true,
+          "emitting": true,
+          "rate": 40,
+          "burst": 0,
+          "duration": 0,
+          "maxParticles": 500,
+          "lifetime": 5,
+          "speed": 60,
+          "speedRandom": 0.3,
+          "direction": -90,
+          "spread": 30,
+          "gravityScale": 0.05,
+          "startSize": 8,
+          "endSize": 8,
+          "startColor": "#ff9ff3",
+          "endColor": "#0048dbfb",
+          "shape": "Square",
+          "emitRadius": 480,
+          "sortingOrder": -5
+        }
+      ]
+    }
+  ]
+}
