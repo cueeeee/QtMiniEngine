@@ -267,7 +267,7 @@ NewProjectDialog::NewProjectDialog(QWidget* parent) : QDialog(parent)
     // 範本：空白 + templates/ 底下的每個資料夾
     auto* empty = new QListWidgetItem(QIcon(placeholderIcon("2D", QColor(70, 70, 78), QSize(208, 117))), "空白 2D 專案");
     empty->setData(Qt::UserRole, QString());
-    empty->setData(Qt::UserRole + 1, "只有一台攝影機的空白場景，從零開始做自己的遊戲。");
+    empty->setData(Qt::UserRole + 1, "An empty project containing a single scene with one camera.");
     m_templates->addItem(empty);
     QString tdir = ProjectHub::templatesDir();
     if (!tdir.isEmpty()) {

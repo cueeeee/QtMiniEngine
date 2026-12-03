@@ -3,7 +3,7 @@
   "startScene": "Menu",
   "width": 960,
   "height": 540,
-  "description": "2D 平台跳躍範例：主選單（UI 按鈕）、角色動畫、金幣 / 敵人 Prefab、粒子特效、音效、移動平台、彈跳球、最佳紀錄儲存。",
+  "description": "A side-scrolling platformer: main menu with UI buttons, animated player character, coin and enemy prefabs, particle effects, sound effects, a moving platform, a physics-driven ball, and a persistent best time.",
   "gravityX": 0,
   "gravityY": -980,
   "pixelArt": true,

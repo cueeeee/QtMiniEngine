@@ -3,7 +3,7 @@
   "startScene": "Menu",
   "width": 960,
   "height": 540,
-  "description": "俯視角太空射擊範例：無重力、圓形碰撞、子彈 / 隕石 / 爆炸 Prefab、粒子星空與噴射火焰、音效、畫面震動、暫停（timeScale）、Game Over 面板、最高分儲存。",
+  "description": "A top-down shooter without gravity: circle colliders, bullet, asteroid, and explosion prefabs, particle star field and engine exhaust, sound effects, camera shake, pausing via timeScale, a game-over panel, and a persistent high score.",
   "gravityX": 0,
   "gravityY": 0,
   "pixelArt": true,
