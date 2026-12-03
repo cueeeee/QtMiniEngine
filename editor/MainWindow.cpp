@@ -384,8 +384,9 @@ void MainWindow::buildMenus()
     help->addAction("Script API…", this, &MainWindow::showApiHelp);
     help->addAction("About", this, [this] {
         QMessageBox::about(this, "QtMiniEngine",
-                           "<h3>QtMiniEngine 1.1</h3><p>用 Qt 6 / C++ 寫的簡易 2D 遊戲引擎。</p>"
-                           "<p>場景編輯器 · 元件系統 · Prefab · JavaScript 腳本 · 2D 物理 · 動畫 · 粒子 · 音效 · UI · 一鍵打包</p>");
+                           "<h3>QtMiniEngine 1.1</h3><p>A 2D game engine written in C++17 with Qt 6.</p>"
+                           "<p>Scene editor, component system, prefabs, JavaScript scripting, 2D physics, "
+                           "sprite animation, particles, audio, UI, and standalone builds.</p>");
     });
 
     // ------------------------------------------------ Toolbar
@@ -1382,48 +1383,57 @@ void MainWindow::showApiHelp()
     auto* lay = new QVBoxLayout(dlg);
     auto* browser = new QTextBrowser;
     browser->setHtml(R"HTML(
-<h2>腳本格式</h2>
+<h2>Script Format</h2>
+<p>A script is a JavaScript file containing a single object literal. Top-level numeric, boolean, and string
+fields are exposed in the Inspector and can be overridden per game object.</p>
 <pre>{
-    speed: 300,            // 頂層的數字/布林/字串 = 公開欄位（Inspector 可改）
-    start() { },           // 第一次 update 前呼叫一次
-    update(dt) { },        // 每幀，dt = 秒（受 Time.timeScale 影響）
-    lateUpdate(dt) { },    // 物理之後（適合攝影機跟隨）
-    onCollisionEnter(other) { }, onCollisionExit(other) { },
-    onTriggerEnter(other) { },   onTriggerExit(other) { },
-    onClick(button) { }    // UIButton 被按下（method 欄位可改名）
+    speed: 300,
+    start() { },                   // once, before the first update
+    update(dt) { },                // every frame; dt in seconds, affected by Time.timeScale
+    lateUpdate(dt) { },            // every frame, after physics
+    onCollisionEnter(other) { },   onCollisionExit(other) { },
+    onTriggerEnter(other) { },     onTriggerExit(other) { },
+    onClick(button) { }            // UIButton click; the method name is configurable
 }</pre>
-<h2>this 上的東西</h2>
+<h2>Members of this</h2>
 <ul>
-<li><b>this.gameObject</b>：name, tag, active, x, y, alive, transform, destroy(), getComponent("Type"), addComponent("Type"), getScript("File"), getParent()</li>
-<li><b>this.transform</b>：x, y, position {x,y}, rotation, scale {x,y}</li>
-<li><b>this.sprite</b>（SpriteRenderer）：color, size, flipX, flipY, image, shape, frame, columns, rows, sortingOrder</li>
-<li><b>this.rigidbody</b>：vx, vy, velocity, isGrounded（唯讀）, gravityScale, bounciness, bodyType</li>
-<li><b>this.collider</b>（BoxCollider2D）：size, offset, isTrigger</li>
-<li><b>this.text</b>：text, fontSize, color　<b>this.camera</b>：zoom, background</li>
-<li><b>getComponent("SpriteAnimator")</b>：clip = "run"（切換動畫）, fps, playing, loop</li>
-<li><b>getComponent("ParticleSystem")</b>：emit = 30（立刻噴 30 顆）, emitting, rate, startColor…</li>
-<li><b>getComponent("AudioSource")</b>：play = true, stop = true, volume, clip</li>
-<li><b>getComponent("UIButton")</b>：text, interactable</li>
+<li><b>gameObject</b>: name, tag, active, x, y, alive, transform, destroy(), getComponent(type), addComponent(type), getScript(fileName), getParent()</li>
+<li><b>transform</b>: x, y, position {x, y}, rotation, scale {x, y}</li>
+<li><b>sprite</b> (SpriteRenderer): color, size, flipX, flipY, image, shape, frame, columns, rows, sortingOrder</li>
+<li><b>rigidbody</b> (Rigidbody2D): vx, vy, velocity, isGrounded (read-only), gravityScale, bounciness, bodyType</li>
+<li><b>collider</b> (BoxCollider2D): size, offset, isTrigger</li>
+<li><b>text</b> (TextRenderer): text, fontSize, color</li>
+<li><b>camera</b> (Camera): zoom, background</li>
 </ul>
-<h2>全域物件</h2>
+<h2>Component Commands</h2>
 <ul>
-<li><b>Input</b>：getKey("left"), getKeyDown("space"), getKeyUp("a"), getAxis("Horizontal"/"Vertical"), getMouseButton(0), getMouseButtonDown(0), getMouseButtonUp(0), mouseX, mouseY（世界座標）, mouseScreenX, mouseScreenY</li>
-<li><b>Time</b>：time, deltaTime, unscaledDeltaTime, timeScale（可設定，0 = 暫停、0.3 = 慢動作）, frameCount</li>
-<li><b>Scene</b>：name, find("Name"), findWithTag("Tag"), findAllWithTag("Tag"), instantiate(物件 / 名稱 / "prefabs/X.prefab", x, y), create("Name", x, y), destroy(obj), load("SceneName"), reload()</li>
-<li><b>Physics</b>：raycast(x, y, dirX, dirY, maxDist, ignoreObj) → {gameObject, x, y, normalX, normalY, distance} 或 null；overlapPoint(x, y)；overlapCircle(x, y, r)；gravityX / gravityY</li>
-<li><b>Audio</b>：play("audio/jump.wav", volume) → handle；playMusic(clip, volume)；stopMusic()；stop(handle)；stopAll()</li>
-<li><b>Storage</b>（永久儲存，像 PlayerPrefs）：setItem(key, value), getItem(key, 預設值), hasItem(key), removeItem(key), clear()</li>
-<li><b>Screen</b>：width, height, shake(強度, 秒數), screenToWorld(x, y)</li>
-<li><b>Debug</b>：log(x), warn(x), error(x)（也可以用 console.log）</li>
-<li><b>Game</b>：width, height, quit(), random(min, max)</li>
-<li><b>Mathf</b>：clamp(v,a,b), lerp(a,b,t), moveTowards(cur,target,maxDelta), distance(x1,y1,x2,y2)</li>
-<li><b>GameData</b>：跨場景暫存資料的空物件（關掉遊戲就消失；要永久保存用 Storage）</li>
+<li>getComponent("SpriteAnimator").clip = "run" switches the active clip.</li>
+<li>getComponent("ParticleSystem").emit = 30 emits 30 particles immediately.</li>
+<li>getComponent("AudioSource").play = true starts playback; stop = true stops it.</li>
 </ul>
-<h2>UIButton 的 On Click</h2>
-<p>Target 空白 = 呼叫自己身上腳本的 method；也可以填別的物件名稱。Method 特殊值：<code>load:場景名</code> 直接切場景、<code>quit</code> 離開遊戲。</p>
-<h2>座標</h2>
-<p>1 單位 = 1 像素，Y 軸向上，旋轉逆時針為正（跟 Unity 2D 一樣）。UI（Screen Space）是螢幕像素，左上為原點、Y 向下，位置 = 元素的左上角。</p>
-<p>鍵名：a–z、0–9、left right up down、space、enter、escape、shift、ctrl、tab</p>
+<h2>Global Objects</h2>
+<ul>
+<li><b>Input</b>: getKey(name), getKeyDown(name), getKeyUp(name), getAxis("Horizontal" | "Vertical"), getMouseButton(i), getMouseButtonDown(i), getMouseButtonUp(i), mouseX, mouseY (world), mouseScreenX, mouseScreenY (screen)</li>
+<li><b>Time</b>: time, deltaTime, unscaledDeltaTime, timeScale (writable), frameCount</li>
+<li><b>Scene</b>: name, find(name), findWithTag(tag), findAllWithTag(tag), instantiate(source, x, y), create(name, x, y), destroy(obj), load(sceneName), reload()</li>
+<li><b>Physics</b>: raycast(x, y, dirX, dirY, maxDistance, ignore) returns {gameObject, x, y, normalX, normalY, distance} or null; overlapPoint(x, y); overlapCircle(x, y, r); gravityX; gravityY</li>
+<li><b>Audio</b>: play(clip, volume) returns a handle; playMusic(clip, volume); stopMusic(); stop(handle); stopAll()</li>
+<li><b>Storage</b>: setItem(key, value), getItem(key, defaultValue), hasItem(key), removeItem(key), clear(). Data persists across runs.</li>
+<li><b>Screen</b>: width, height, shake(amount, duration), screenToWorld(x, y)</li>
+<li><b>Debug</b>: log(value), warn(value), error(value); console.log is also available</li>
+<li><b>Game</b>: width, height, quit(), random(min, max)</li>
+<li><b>Mathf</b>: clamp(v, a, b), lerp(a, b, t), moveTowards(current, target, maxDelta), distance(x1, y1, x2, y2)</li>
+<li><b>GameData</b>: an empty object that persists across scene loads for the lifetime of the process</li>
+</ul>
+<h2>UIButton Actions</h2>
+<p>If Target is empty, the button calls Method on the scripts of its own game object; otherwise it calls Method on
+the game object named by Target. The special methods <code>load:SceneName</code> and <code>quit</code> load a scene
+and quit the game, respectively.</p>
+<h2>Coordinates</h2>
+<p>One world unit equals one pixel, the Y axis points up, and positive rotation is counterclockwise. Screen-space (UI)
+elements use pixel coordinates with the origin at the top-left corner and the Y axis pointing down; their position
+denotes the top-left corner of the element.</p>
+<p>Key names: a-z, 0-9, left, right, up, down, space, enter, escape, shift, ctrl, tab.</p>
 )HTML");
     lay->addWidget(browser);
     dlg->resize(760, 700);
