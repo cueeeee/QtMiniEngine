@@ -23,6 +23,13 @@ class GameObjectProxy;
 class ComponentProxy;
 class AudioSystem;
 
+// 每一幀各階段花費的時間（Profiler 用）
+struct FrameStats {
+    double updateMs = 0, physicsMs = 0, lateMs = 0, otherMs = 0, renderMs = 0;
+    int objects = 0, scripts = 0;
+    double totalMs() const { return updateMs + physicsMs + lateMs + otherMs + renderMs; }
+};
+
 class GameRuntime : public QObject {
     Q_OBJECT
 public:
@@ -49,6 +56,11 @@ public:
     int frameCount = 0;
 
     Physics& physics() { return m_physics; }
+    QList<DebugShape>& debugShapes() { return m_debug; }
+    const QList<FrameStats>& stats() const { return m_stats; }
+    void recordRenderTime(double ms);
+    int reloadScript(const QString& relPath);   // Play 中修改腳本：保留狀態、換上新的函式
+    QJSValue scriptInstances(GameObject* go);
     AudioSystem* audio() const { return m_audio; }
     CameraView cameraView() const;   // 主攝影機 + 震動
     void shake(double amount, double duration);
@@ -114,6 +126,10 @@ private:
     QJSValue m_makeComponent;
     QJSValue m_makeGameObject;
     AudioSystem* m_audio = nullptr;
+    QList<DebugShape> m_debug;
+    QList<FrameStats> m_stats;
+    QJSValue m_jsTick;
+    QJSValue m_jsReset;
     double m_shakeAmount = 0;
     double m_shakeTime = 0;
     double m_shakeDuration = 0;

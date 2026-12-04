@@ -1,0 +1,67 @@
+{
+  "id": 1003,
+  "name": "Coin",
+  "active": true,
+  "components": [
+    {
+      "type": "Transform",
+      "enabled": true,
+      "position": [
+        0,
+        0
+      ],
+      "rotation": 0,
+      "scale": [
+        1,
+        1
+      ]
+    },
+    {
+      "type": "SpriteRenderer",
+      "enabled": true,
+      "shape": "Rectangle",
+      "image": "sprites/coin.png",
+      "color": "#ffffff",
+      "size": [
+        24,
+        24
+      ],
+      "flipX": false,
+      "flipY": false,
+      "sortingOrder": 3,
+      "columns": 1,
+      "rows": 1,
+      "frame": 0,
+      "screenSpace": false
+    },
+    {
+      "type": "Light2D",
+      "enabled": true,
+      "color": "#ffd050",
+      "radius": 70,
+      "intensity": 0.6,
+      "flicker": 0.0
+    },
+    {
+      "type": "BoxCollider2D",
+      "enabled": true,
+      "size": [
+        24,
+        24
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "isTrigger": true
+    },
+    {
+      "type": "Script",
+      "enabled": true,
+      "script": "scripts/Coin.js",
+      "fields": {}
+    }
+  ],
+  "tag": "Coin",
+  "layer": 5
+}

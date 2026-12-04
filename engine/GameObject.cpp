@@ -119,6 +119,8 @@ QJsonObject GameObject::toJson() const
     if (!tag.isEmpty())
         o["tag"] = tag;
     o["active"] = active;
+    if (layer != 0)
+        o["layer"] = layer;
     if (!prefab.isEmpty())
         o["prefab"] = prefab;
     QJsonArray comps;

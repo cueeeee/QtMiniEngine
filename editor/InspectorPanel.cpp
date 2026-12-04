@@ -1,4 +1,5 @@
 #include "InspectorPanel.h"
+#include "Project.h"
 #include "MainWindow.h"
 #include <QCheckBox>
 #include <QColorDialog>
@@ -7,6 +8,7 @@
 #include <QFormLayout>
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMouseEvent>
@@ -80,7 +82,8 @@ const char* iconFor(const QString& type)
     static const QHash<QString, const char*> icons = {
         {"Transform", "✥"}, {"SpriteRenderer", "🖼"}, {"SpriteAnimator", "🎞"}, {"TextRenderer", "🔤"},
         {"UIButton", "🔘"}, {"Rigidbody2D", "⚙"}, {"BoxCollider2D", "▢"}, {"CircleCollider2D", "◯"},
-        {"Camera", "📷"}, {"ParticleSystem", "✨"}, {"AudioSource", "🔊"}, {"Script", "📜"}};
+        {"Camera", "📷"}, {"ParticleSystem", "✨"}, {"AudioSource", "🔊"}, {"Script", "📜"},
+        {"Light2D", "💡"}, {"Tilemap", "▦"}};
     return icons.value(type, "◆");
 }
 }
@@ -155,7 +158,16 @@ QWidget* InspectorPanel::buildHeader(GameObject* go)
     tag->setEditable(true);
     tag->addItems({"", "Player", "Enemy", "Coin", "Ground", "Goal", "Bullet", "MainCamera"});
     tag->setCurrentText(go->tag);
-    form->addRow("Tag", tag);
+    auto* layer = new QComboBox;
+    for (int i = 0; i < Project::kLayers; ++i)
+        layer->addItem(QString("%1: %2").arg(i).arg(m_win->project()->layerNames[i]));
+    layer->setCurrentIndex(std::clamp(go->layer, 0, Project::kLayers - 1));
+    layer->setToolTip("碰撞圖層：在 Project Settings 的 Collision Matrix 設定哪些圖層會互相碰撞");
+    auto* tagRow = new QHBoxLayout;
+    tagRow->addWidget(tag, 1);
+    tagRow->addWidget(new QLabel("Layer"));
+    tagRow->addWidget(layer, 1);
+    form->addRow("Tag", tagRow);
     auto* idLabel = new QLabel(QString("ID %1").arg(go->id));
     idLabel->setStyleSheet("color:#777;");
     form->addRow("", idLabel);
@@ -209,6 +221,17 @@ QWidget* InspectorPanel::buildHeader(GameObject* go)
             if (auto* g = m_win->scene()->findById(id)) g->tag = t.trimmed();
         }, QString("%1/tag").arg(id), MainWindow::RefreshHierarchy);
     });
+    connect(layer, &QComboBox::currentIndexChanged, this, [this, id](int index) {
+        m_win->modify("Change Layer", [this, id, index] {
+            if (auto* g = m_win->scene()->findById(id)) g->layer = index;
+        }, QString("%1/layer").arg(id), MainWindow::RefreshViews);
+    });
+    m_refreshers << [this, id, layer] {
+        if (GameObject* g = m_win->scene()->findById(id); g && layer->currentIndex() != g->layer) {
+            QSignalBlocker block(layer);
+            layer->setCurrentIndex(std::clamp(g->layer, 0, Project::kLayers - 1));
+        }
+    };
     m_refreshers << [this, id, active, name] {
         GameObject* g = m_win->scene()->findById(id);
         if (!g)
@@ -317,6 +340,29 @@ QWidget* InspectorPanel::buildComponent(GameObject* go, Component* c)
         });
         form->addRow("", replay);
         Q_UNUSED(ps);
+    }
+    if (auto* tm = dynamic_cast<Tilemap*>(c)) {
+        auto* info = new QLabel(QString("%1 格").arg(tm->cells.size()));
+        info->setStyleSheet("color:#999;");
+        auto* row = new QHBoxLayout;
+        auto* paint = new QPushButton("▦ 開始繪製");
+        paint->setToolTip("打開 Tile Palette 並切換到筆刷（B）");
+        auto* clear = new QPushButton("清除全部");
+        row->addWidget(info, 1);
+        row->addWidget(paint);
+        row->addWidget(clear);
+        form->addRow("Tiles", row);
+        connect(paint, &QPushButton::clicked, this, [this] { m_win->showTilePalette(true); });
+        connect(clear, &QPushButton::clicked, this, [this, id, index] {
+            m_win->modify("Clear Tiles", [this, id, index] {
+                if (auto* t = dynamic_cast<Tilemap*>(resolve(m_win, id, index)))
+                    for (const QPoint& cell : t->cells.keys()) t->setTile(cell, -1);
+            });
+        });
+        m_refreshers << [this, id, index, info] {
+            if (auto* t = dynamic_cast<Tilemap*>(resolve(m_win, id, index)))
+                info->setText(QString("%1 格").arg(t->cells.size()));
+        };
     }
     v->addLayout(form);
     return frame;
@@ -488,7 +534,8 @@ QWidget* InspectorPanel::buildAddButton(GameObject* go)
     auto* menu = new QMenu(btn);
     quint64 id = go->id;
     const QList<QPair<QString, QStringList>> groups = {
-        {"Rendering", {"SpriteRenderer", "SpriteAnimator", "TextRenderer", "ParticleSystem", "Camera"}},
+        {"Rendering", {"SpriteRenderer", "SpriteAnimator", "TextRenderer", "Tilemap", "ParticleSystem", "Camera"}},
+        {"Lighting", {"Light2D"}},
         {"Physics", {"Rigidbody2D", "BoxCollider2D", "CircleCollider2D"}},
         {"UI", {"UIButton"}},
         {"Audio", {"AudioSource"}},

@@ -62,6 +62,8 @@ add_executable(QtMiniEditor MACOSX_BUNDLE WIN32
     editor/ProjectHub.h      editor/ProjectHub.cpp
     editor/ProjectSettingsDialog.h editor/ProjectSettingsDialog.cpp
     editor/AssetIcons.h      editor/AssetIcons.cpp
+    editor/TilePalette.h     editor/TilePalette.cpp
+    editor/ProfilerPanel.h   editor/ProfilerPanel.cpp
 )
 target_link_libraries(QtMiniEditor PRIVATE MiniEngineCore)
 set_target_properties(QtMiniEditor PROPERTIES

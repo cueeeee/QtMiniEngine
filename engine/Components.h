@@ -4,7 +4,10 @@
 #include "Component.h"
 #include <algorithm>
 #include <QPair>
+#include <QHash>
+#include <QJsonObject>
 #include <QPixmap>
+#include <QPoint>
 #include <QRect>
 #include <QVariantMap>
 #include <vector>
@@ -146,6 +149,55 @@ public:
 
     QColor background{49, 77, 121};
     double zoom = 1.0;
+    bool lighting = false;            // 開啟 2D 光照：畫面先被環境光壓暗，再由 Light2D 照亮
+    QColor ambient{28, 28, 44};
+};
+
+// 2D 點光源（需要主攝影機開啟 lighting）
+class Light2D : public Component {
+public:
+    QString typeName() const override { return "Light2D"; }
+    QList<Property> properties() override;
+
+    QColor color{255, 220, 170};
+    double radius = 200;
+    double intensity = 1.0;
+    double flicker = 0;               // 0~1，火把閃爍
+};
+
+// 格子地圖：用 tileset 圖片畫出大量方塊，可以自動產生合併後的碰撞盒
+class Tilemap : public Component {
+public:
+    QString typeName() const override { return "Tilemap"; }
+    QList<Property> properties() override;
+    QJsonObject toJson() override;
+    void fromJson(const QJsonObject& o) override;
+
+    QString tileset;                  // 圖片資源
+    int tileWidth = 32;               // tileset 中每格的像素大小
+    int tileHeight = 32;
+    QPointF cellSize{32, 32};         // 世界中每格的大小
+    bool collision = false;
+    QString solidTiles;               // 空白 = 全部都是實心；或寫 "0-3, 8"
+    int sortingOrder = -5;
+
+    int tileAt(const QPoint& cell) const { return cells.value(cell, -1); }
+    void setTile(const QPoint& cell, int tile);   // tile < 0 = 清除
+    bool isSolid(int tile) const;
+    int columns(const QPixmap& sheet) const { return std::max(1, tileWidth > 0 ? sheet.width() / tileWidth : 1); }
+    QRect sourceRect(const QPixmap& sheet, int tile) const;
+    QRectF cellRect(const QPoint& cell) const;    // 本地座標（Y 向上）
+    QPoint cellAt(const QPointF& local) const;
+    const QList<QRectF>& solidRects();            // 合併後的實心區域（本地座標）
+    QRect bounds() const;                         // 有內容的格子範圍
+
+    QHash<QPoint, int> cells;
+
+private:
+    QList<QRectF> m_solidCache;
+    bool m_dirty = true;
+    QString m_cachedSolidSpec;
+    QPointF m_cachedCellSize;
 };
 
 class ParticleSystem : public Component {

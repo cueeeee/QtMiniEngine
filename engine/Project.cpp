@@ -5,6 +5,7 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 
@@ -27,6 +28,12 @@ bool Project::load(const QString& dir)
     gravityX = o.value("gravityX").toDouble(0);
     gravityY = o.value("gravityY").toDouble(-980);
     pixelArt = o.value("pixelArt").toBool(false);
+    QJsonArray names = o.value("layers").toArray();
+    for (int i = 0; i < kLayers && i < names.size(); ++i)
+        layerNames[i] = names[i].toString(layerNames[i]);
+    QJsonArray matrix = o.value("collisionMatrix").toArray();
+    for (int i = 0; i < kLayers; ++i)
+        collisionMatrix[i] = i < matrix.size() ? quint8(matrix[i].toInt(0xFF)) : 0xFF;
     return true;
 }
 
@@ -42,7 +49,12 @@ bool Project::save() const
     o["gravityX"] = gravityX;
     o["gravityY"] = gravityY;
     o["pixelArt"] = pixelArt;
-    o["engine"] = "QtMiniEngine 1.0";
+    o["layers"] = QJsonArray::fromStringList(layerNames);
+    QJsonArray matrix;
+    for (int i = 0; i < kLayers; ++i)
+        matrix.append(int(collisionMatrix[i]));
+    o["collisionMatrix"] = matrix;
+    o["engine"] = "QtMiniEngine 1.2";
     QFile f(projectFile());
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
         return false;
@@ -90,6 +102,32 @@ bool Project::isImageFile(const QString& path)
 {
     QString s = QFileInfo(path).suffix().toLower();
     return s == "png" || s == "jpg" || s == "jpeg" || s == "bmp" || s == "gif";
+}
+
+bool Project::layersCollide(int a, int b) const
+{
+    if (a < 0 || b < 0 || a >= kLayers || b >= kLayers)
+        return true;
+    return (collisionMatrix[a] >> b) & 1;
+}
+
+void Project::setLayersCollide(int a, int b, bool on)
+{
+    if (a < 0 || b < 0 || a >= kLayers || b >= kLayers)
+        return;
+    auto set = [on](quint8& row, int bit) { row = on ? (row | (1 << bit)) : (row & ~(1 << bit)); };
+    set(collisionMatrix[a], b);
+    set(collisionMatrix[b], a);
+}
+
+int Project::layerIndex(const QString& name) const
+{
+    for (int i = 0; i < kLayers; ++i)
+        if (layerNames[i].compare(name, Qt::CaseInsensitive) == 0)
+            return i;
+    bool ok = false;
+    int n = name.toInt(&ok);
+    return ok ? n : -1;
 }
 
 bool Project::isAudioFile(const QString& path)

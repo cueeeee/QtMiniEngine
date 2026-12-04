@@ -58,9 +58,10 @@ public:
     static bool penetration(const ColliderShape& a, const ColliderShape& b, QPointF& mtv);
 
     static bool raycast(Scene* scene, QPointF origin, QPointF dir, double maxDist, RaycastHit& hit,
-                        GameObject* ignore = nullptr, bool includeTriggers = false);
-    static QList<GameObject*> overlapPoint(Scene* scene, QPointF p);
-    static QList<GameObject*> overlapCircle(Scene* scene, QPointF c, double r);
+                        GameObject* ignore = nullptr, bool includeTriggers = false, int layerMask = -1);
+    static QList<GameObject*> overlapPoint(Scene* scene, QPointF p, int layerMask = -1);
+    static QList<GameObject*> overlapCircle(Scene* scene, QPointF c, double r, int layerMask = -1);
+    static bool layersCollide(const GameObject* a, const GameObject* b);
 
 private:
     struct Key {

@@ -1,0 +1,101 @@
+{
+  "id": 1000,
+  "name": "Fireball",
+  "active": true,
+  "components": [
+    {
+      "type": "Transform",
+      "enabled": true,
+      "position": [
+        0,
+        0
+      ],
+      "rotation": 0,
+      "scale": [
+        1,
+        1
+      ]
+    },
+    {
+      "type": "SpriteRenderer",
+      "enabled": true,
+      "shape": "Ellipse",
+      "image": "",
+      "color": "#ffb040",
+      "size": [
+        16,
+        16
+      ],
+      "flipX": false,
+      "flipY": false,
+      "sortingOrder": 6,
+      "columns": 1,
+      "rows": 1,
+      "frame": 0,
+      "screenSpace": false
+    },
+    {
+      "type": "ParticleSystem",
+      "enabled": true,
+      "emitting": true,
+      "rate": 70,
+      "burst": 0,
+      "duration": 0,
+      "maxParticles": 500,
+      "lifetime": 0.35,
+      "speed": 30,
+      "speedRandom": 0.3,
+      "direction": 90,
+      "spread": 360,
+      "gravityScale": 0,
+      "startSize": 10,
+      "endSize": 1,
+      "startColor": "#ffd060",
+      "endColor": "#00ff3000",
+      "shape": "Circle",
+      "emitRadius": 0,
+      "sortingOrder": 5
+    },
+    {
+      "type": "Light2D",
+      "enabled": true,
+      "color": "#ff9a40",
+      "radius": 110,
+      "intensity": 1.0,
+      "flicker": 0.2
+    },
+    {
+      "type": "Rigidbody2D",
+      "enabled": true,
+      "bodyType": "Kinematic",
+      "mass": 1,
+      "gravityScale": 0,
+      "drag": 0,
+      "bounciness": 0,
+      "velocity": [
+        0,
+        0
+      ]
+    },
+    {
+      "type": "CircleCollider2D",
+      "enabled": true,
+      "radius": 8,
+      "offset": [
+        0,
+        0
+      ],
+      "isTrigger": true
+    },
+    {
+      "type": "Script",
+      "enabled": true,
+      "script": "scripts/Fireball.js",
+      "fields": {
+        "speed": 520,
+        "lifetime": 1.2
+      }
+    }
+  ],
+  "layer": 4
+}

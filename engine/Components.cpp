@@ -7,6 +7,9 @@
 #include <QHash>
 #include <QJSEngine>
 #include <QJSValueIterator>
+#include <QJsonArray>
+#include <QMap>
+#include <climits>
 #include <QRandomGenerator>
 #include <algorithm>
 #include <cmath>
@@ -280,7 +283,165 @@ QList<Property> Camera::properties()
     return {
         Prop::color("background", "Background", &background),
         Prop::real("zoom", "Zoom", &zoom, 0.1, 0.05, 50),
+        Prop::boolean("lighting", "2D Lighting", &lighting),
+        Prop::color("ambient", "Ambient Light", &ambient),
     };
+}
+
+// ---------------------------------------------------------------- Light2D
+QList<Property> Light2D::properties()
+{
+    return {
+        Prop::color("color", "Color", &color),
+        Prop::real("radius", "Radius", &radius, 5, 0, 1e5),
+        Prop::real("intensity", "Intensity", &intensity, 0.05, 0, 10),
+        Prop::real("flicker", "Flicker", &flicker, 0.05, 0, 1),
+    };
+}
+
+// ---------------------------------------------------------------- Tilemap
+QList<Property> Tilemap::properties()
+{
+    return {
+        Prop::asset("tileset", "Tileset", &tileset, "image"),
+        Prop::integer("tileWidth", "Tile Width (px)", &tileWidth, 1, 4096),
+        Prop::integer("tileHeight", "Tile Height (px)", &tileHeight, 1, 4096),
+        Prop::vec2("cellSize", "Cell Size", &cellSize),
+        Prop::boolean("collision", "Collision", &collision),
+        Prop::text("solidTiles", "Solid Tiles", &solidTiles),
+        Prop::integer("sortingOrder", "Sorting Order", &sortingOrder),
+    };
+}
+
+QJsonObject Tilemap::toJson()
+{
+    QJsonObject o = Component::toJson();
+    // 以 [x, y, tile] 三元組儲存，依座標排序讓檔案穩定（方便 git diff）
+    QList<QPoint> keys = cells.keys();
+    std::sort(keys.begin(), keys.end(), [](const QPoint& a, const QPoint& b) {
+        return a.y() != b.y() ? a.y() > b.y() : a.x() < b.x();
+    });
+    QJsonArray arr;
+    for (const QPoint& k : keys)
+        arr.append(QJsonArray{k.x(), k.y(), cells.value(k)});
+    o["cells"] = arr;
+    return o;
+}
+
+void Tilemap::fromJson(const QJsonObject& o)
+{
+    Component::fromJson(o);
+    cells.clear();
+    for (const QJsonValue& v : o.value("cells").toArray()) {
+        QJsonArray t = v.toArray();
+        if (t.size() >= 3)
+            cells.insert(QPoint(t[0].toInt(), t[1].toInt()), t[2].toInt());
+    }
+    m_dirty = true;
+}
+
+void Tilemap::setTile(const QPoint& cell, int tile)
+{
+    if (tile < 0)
+        cells.remove(cell);
+    else
+        cells.insert(cell, tile);
+    m_dirty = true;
+}
+
+bool Tilemap::isSolid(int tile) const
+{
+    if (solidTiles.trimmed().isEmpty())
+        return true;
+    for (const QString& part : solidTiles.split(',', Qt::SkipEmptyParts)) {
+        QString p = part.trimmed();
+        int a = p.section('-', 0, 0).toInt();
+        int b = p.contains('-') ? p.section('-', 1).toInt() : a;
+        if (tile >= a && tile <= b)
+            return true;
+    }
+    return false;
+}
+
+QRect Tilemap::sourceRect(const QPixmap& sheet, int tile) const
+{
+    int cols = columns(sheet);
+    return QRect((tile % cols) * tileWidth, (tile / cols) * tileHeight, tileWidth, tileHeight);
+}
+
+QRectF Tilemap::cellRect(const QPoint& c) const
+{
+    return QRectF(c.x() * cellSize.x(), c.y() * cellSize.y(), cellSize.x(), cellSize.y());
+}
+
+QPoint Tilemap::cellAt(const QPointF& local) const
+{
+    double w = std::max(1e-6, cellSize.x()), h = std::max(1e-6, cellSize.y());
+    return QPoint(int(std::floor(local.x() / w)), int(std::floor(local.y() / h)));
+}
+
+QRect Tilemap::bounds() const
+{
+    QRect r;
+    for (auto it = cells.constBegin(); it != cells.constEnd(); ++it)
+        r = r.isNull() ? QRect(it.key(), QSize(1, 1)) : r.united(QRect(it.key(), QSize(1, 1)));
+    return r;
+}
+
+// 把實心格子合併成較少的矩形：先合併同一列的連續格，再合併上下相同寬度的列
+const QList<QRectF>& Tilemap::solidRects()
+{
+    if (!m_dirty && m_cachedSolidSpec == solidTiles && m_cachedCellSize == cellSize)
+        return m_solidCache;
+    m_dirty = false;
+    m_cachedSolidSpec = solidTiles;
+    m_cachedCellSize = cellSize;
+    m_solidCache.clear();
+
+    QMap<int, QList<int>> rows;   // y → 排序後的 x
+    for (auto it = cells.constBegin(); it != cells.constEnd(); ++it)
+        if (isSolid(it.value()))
+            rows[it.key().y()].append(it.key().x());
+    struct Run { int x0, x1, y0, y1; };
+    QList<Run> open, done;
+    int prevY = INT_MIN;
+    for (auto it = rows.begin(); it != rows.end(); ++it) {
+        int y = it.key();
+        QList<int>& xs = it.value();
+        std::sort(xs.begin(), xs.end());
+        QList<QPair<int, int>> runs;
+        for (int x : xs) {
+            if (!runs.isEmpty() && runs.last().second == x - 1)
+                runs.last().second = x;
+            else
+                runs.append({x, x});
+        }
+        QList<Run> next;
+        for (const auto& r : runs) {
+            bool merged = false;
+            if (prevY == y - 1) {
+                for (int i = 0; i < open.size(); ++i) {
+                    if (open[i].x0 == r.first && open[i].x1 == r.second) {
+                        Run m = open.takeAt(i);
+                        m.y1 = y;
+                        next.append(m);
+                        merged = true;
+                        break;
+                    }
+                }
+            }
+            if (!merged)
+                next.append({r.first, r.second, y, y});
+        }
+        done += open;
+        open = next;
+        prevY = y;
+    }
+    done += open;
+    for (const Run& r : done)
+        m_solidCache.append(QRectF(r.x0 * cellSize.x(), r.y0 * cellSize.y(), (r.x1 - r.x0 + 1) * cellSize.x(),
+                                   (r.y1 - r.y0 + 1) * cellSize.y()));
+    return m_solidCache;
 }
 
 // ---------------------------------------------------------------- Script

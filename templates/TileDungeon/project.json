@@ -1,0 +1,31 @@
+{
+  "name": "Tile Dungeon",
+  "startScene": "Dungeon",
+  "width": 960,
+  "height": 540,
+  "description": "A top-down dungeon built with the Tilemap and Light2D components: floor and wall tilemaps with merged colliders, a dark scene lit by flickering torches, collision layers and a layer matrix, slimes that use raycasts with layer masks for line of sight, and gameplay wired through Events, Timer, and Tween. Press G in play mode to toggle the debug drawing layer.",
+  "gravityX": 0,
+  "gravityY": 0,
+  "pixelArt": true,
+  "engine": "QtMiniEngine 1.2",
+  "layers": [
+    "Default",
+    "Player",
+    "Enemy",
+    "Ground",
+    "Projectile",
+    "Pickup",
+    "Layer 6",
+    "Layer 7"
+  ],
+  "collisionMatrix": [
+    255,
+    239,
+    223,
+    255,
+    205,
+    235,
+    255,
+    255
+  ]
+}

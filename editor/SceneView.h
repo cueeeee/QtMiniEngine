@@ -7,6 +7,8 @@
 class MainWindow;
 class QMimeData;
 class GameObject;
+class TilePalette;
+class Tilemap;
 
 class SceneView : public QWidget {
     Q_OBJECT
@@ -19,6 +21,12 @@ public:
     void frameSelected();
     void resetCamera();
     QPointF viewCenter() const { return m_cam.center; }
+    void setTilePalette(TilePalette* p);
+
+    // 顯示選項（View 選單）
+    bool showGrid = true;
+    bool showColliders = false;
+    bool showLighting = false;
 
 signals:
     void toolChanged(int tool);
@@ -37,7 +45,7 @@ protected:
     void dropEvent(QDropEvent* e) override;
 
 private:
-    enum Drag { None, Pan, MoveFree, MoveX, MoveY, Rotate, ScaleUniform, ScaleX, ScaleY };
+    enum Drag { None, Pan, MoveFree, MoveX, MoveY, Rotate, ScaleUniform, ScaleX, ScaleY, TilePaint, TileRect };
 
     QTransform view() const;
     QTransform uiToWorld() const;
@@ -49,6 +57,11 @@ private:
     void drawGizmos(QPainter& p);
     void zoomAt(const QPointF& screen, double factor);
     QStringList droppedAssets(const QMimeData* mime) const;
+    Tilemap* paintTarget() const;                 // Tile Palette 啟用且選取的是 Tilemap
+    QPoint cellUnder(Tilemap* tm, const QPointF& screen) const;
+    void paintCell(Tilemap* tm, const QPoint& cell);
+    void paintLine(Tilemap* tm, QPoint a, const QPoint& b);
+    void drawTileOverlay(QPainter& p, Tilemap* tm);
 
     MainWindow* m_win;
     CameraView m_cam;
@@ -58,5 +71,9 @@ private:
     bool m_dragUI = false;
     QTimer m_preview;
     QPointF m_lastScreen, m_pressWorld, m_startPos, m_startScale, m_center;
+    TilePalette* m_palette = nullptr;
+    QPoint m_hoverCell, m_lastCell, m_rectStart;
+    bool m_hoverValid = false;
+    bool m_tileErase = false;
     double m_startRot = 0, m_startAngle = 0, m_startDist = 1;
 };

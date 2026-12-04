@@ -1,4 +1,5 @@
 #include "Physics.h"
+#include "Project.h"
 #include "Scene.h"
 #include <algorithm>
 #include <cmath>
@@ -43,6 +44,12 @@ bool Physics::shapeOf(GameObject* go, Component* c, ColliderShape& s)
     return false;
 }
 
+bool Physics::layersCollide(const GameObject* a, const GameObject* b)
+{
+    Project* p = Project::current();
+    return !p || p->layersCollide(a->layer, b->layer);
+}
+
 QList<ColliderShape> Physics::collectShapes(Scene* scene)
 {
     QList<ColliderShape> out;
@@ -50,6 +57,21 @@ QList<ColliderShape> Physics::collectShapes(Scene* scene)
         if (!go->activeInHierarchy())
             continue;
         for (const auto& c : go->components) {
+            if (auto* tm = dynamic_cast<Tilemap*>(c.get())) {   // Tilemap：每個合併後的矩形都是一個方塊碰撞盒
+                if (!tm->enabled || !tm->collision)
+                    continue;
+                QTransform m = go->worldMatrix();
+                for (const QRectF& r : tm->solidRects()) {
+                    QRectF w = m.mapRect(r);
+                    ColliderShape s;
+                    s.go = go;
+                    s.comp = tm;
+                    s.box = {w.left(), w.top(), w.right(), w.bottom()};
+                    s.center = w.center();
+                    out.append(s);
+                }
+                continue;
+            }
             ColliderShape s;
             if (shapeOf(go, c.get(), s))
                 out.append(s);
@@ -179,7 +201,7 @@ void Physics::step(Scene* scene, double dt, QList<ContactEvent>& events)
                     continue;
                 go->setWorldPosition(go->worldPosition() + (axis == 0 ? QPointF(d, 0) : QPointF(0, d)));
                 for (const ColliderShape& other : shapes) {
-                    if (other.trigger || other.circle || related(go, other.go))
+                    if (other.trigger || other.circle || related(go, other.go) || !layersCollide(go, other.go))
                         continue;
                     ColliderShape me = mover();
                     if (!me.box.overlaps(other.box))
@@ -196,7 +218,7 @@ void Physics::step(Scene* scene, double dt, QList<ContactEvent>& events)
         for (int iter = 0; iter < 3; ++iter) {
             bool any = false;
             for (const ColliderShape& other : shapes) {
-                if (other.trigger || related(go, other.go))
+                if (other.trigger || related(go, other.go) || !layersCollide(go, other.go))
                     continue;
                 ColliderShape me = mover();
                 if (!me.circle && !other.circle)
@@ -222,6 +244,8 @@ void Physics::step(Scene* scene, double dt, QList<ContactEvent>& events)
                 continue;
             if (!t.go->get<Rigidbody2D>() && !o.go->get<Rigidbody2D>())
                 continue;
+            if (!layersCollide(t.go, o.go))
+                continue;
             QPointF mtv;
             if (penetration(t, o, mtv))
                 addContact(t.go, o.go, true);
@@ -239,7 +263,7 @@ void Physics::step(Scene* scene, double dt, QList<ContactEvent>& events)
 
 // ------------------------------------------------------------------ 查詢
 bool Physics::raycast(Scene* scene, QPointF o, QPointF dir, double maxDist, RaycastHit& hit, GameObject* ignore,
-                      bool includeTriggers)
+                      bool includeTriggers, int layerMask)
 {
     double l = len(dir);
     if (l < 1e-9)
@@ -249,6 +273,8 @@ bool Physics::raycast(Scene* scene, QPointF o, QPointF dir, double maxDist, Rayc
     bool found = false;
     for (const ColliderShape& s : collectShapes(scene)) {
         if ((s.trigger && !includeTriggers) || (ignore && (s.go == ignore || Scene::isAncestor(ignore, s.go))))
+            continue;
+        if (!((layerMask >> s.go->layer) & 1))
             continue;
         double t = -1;
         QPointF normal;
@@ -307,12 +333,12 @@ bool Physics::raycast(Scene* scene, QPointF o, QPointF dir, double maxDist, Rayc
     return found;
 }
 
-QList<GameObject*> Physics::overlapPoint(Scene* scene, QPointF p)
+QList<GameObject*> Physics::overlapPoint(Scene* scene, QPointF p, int layerMask)
 {
-    return overlapCircle(scene, p, 0.0001);
+    return overlapCircle(scene, p, 0.0001, layerMask);
 }
 
-QList<GameObject*> Physics::overlapCircle(Scene* scene, QPointF c, double r)
+QList<GameObject*> Physics::overlapCircle(Scene* scene, QPointF c, double r, int layerMask)
 {
     ColliderShape probe;
     probe.circle = true;
@@ -322,7 +348,7 @@ QList<GameObject*> Physics::overlapCircle(Scene* scene, QPointF c, double r)
     QList<GameObject*> out;
     for (const ColliderShape& s : collectShapes(scene)) {
         QPointF mtv;
-        if (!out.contains(s.go) && penetration(probe, s, mtv))
+        if (((layerMask >> s.go->layer) & 1) && !out.contains(s.go) && penetration(probe, s, mtv))
             out.append(s.go);
     }
     return out;

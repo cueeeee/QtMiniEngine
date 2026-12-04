@@ -60,7 +60,14 @@ void GameView::paintEvent(QPaintEvent*)
     p.scale(s, s);
     QSizeF logical(width() / s, height() / s);
     CameraView cam = m_rt->cameraView();
-    Renderer::render(p, m_rt->scene(), cam, logical);
+    QElapsedTimer renderClock;
+    renderClock.start();
+    RenderOptions opt;
+    opt.debug = &m_rt->debugShapes();
+    Renderer::render(p, m_rt->scene(), cam, logical, opt);
+    if (showColliders)
+        Renderer::drawColliders(p, m_rt->scene(), Renderer::viewTransform(cam, logical) * p.transform());
+    m_rt->recordRenderTime(renderClock.nsecsElapsed() / 1e6);
     if (showStats) {
         // FPS：用最近一秒的畫格數
         m_frames.append(m_fpsClock.isValid() ? m_fpsClock.elapsed() : 0);

@@ -1,7 +1,10 @@
 #include "SceneView.h"
 #include "MainWindow.h"
 #include "Physics.h"
+#include "Assets.h"
+#include "TilePalette.h"
 #include <QDragEnterEvent>
+#include <QGuiApplication>
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QNativeGestureEvent>
@@ -101,6 +104,8 @@ void SceneView::zoomAt(const QPointF& screen, double factor)
 void SceneView::drawGrid(QPainter& p)
 {
     p.fillRect(rect(), QColor(52, 52, 56));
+    if (!showGrid)
+        return;
     double spacing = 10;
     while (spacing * m_cam.zoom < 14)
         spacing *= 5;
@@ -164,6 +169,27 @@ void SceneView::drawGizmos(QPainter& p)
             p.setPen(QColor(200, 200, 255));
             p.drawText(QRectF(c - QPointF(10, 10), QSizeF(20, 20)), Qt::AlignCenter, "🔊");
         }
+        if (auto* light = go->get<Light2D>(); light && light->enabled) {
+            QPointF c = v.map(go->worldPosition());
+            if (go == m_win->selectedObject()) {   // 選取時顯示照明範圍
+                QColor lc = light->color;
+                lc.setAlpha(200);
+                p.setPen(QPen(lc, 1, Qt::DashLine));
+                p.setBrush(Qt::NoBrush);
+                double r = light->radius * m_cam.zoom;
+                p.drawEllipse(c, r, r);
+            }
+            if (!go->get<SpriteRenderer>()) {   // 沒有圖片的燈：畫一個小太陽圖示
+                p.setPen(QPen(light->color, 1.5));
+                p.setBrush(QColor(light->color.red(), light->color.green(), light->color.blue(), 160));
+                p.drawEllipse(c, 5, 5);
+                for (int i = 0; i < 8; ++i) {
+                    double a = i * kPi / 4;
+                    QPointF d(std::cos(a), std::sin(a));
+                    p.drawLine(c + d * 8, c + d * 12);
+                }
+            }
+        }
         if (auto* cam = go->get<Camera>()) {
             double w = game.width() / cam->zoom, h = game.height() / cam->zoom;
             QPointF c = go->worldPosition();
@@ -183,7 +209,7 @@ void SceneView::drawGizmos(QPainter& p)
     }
 
     GameObject* sel = m_win->selectedObject();
-    if (!sel)
+    if (!sel || paintTarget())
         return;
     // 選取外框
     QTransform flip = QTransform::fromScale(1, -1);
@@ -237,13 +263,23 @@ void SceneView::paintEvent(QPaintEvent*)
     opt.editorMode = true;
     opt.gameSize = QSize(m_win->project()->width, m_win->project()->height);
     opt.gameCamera = Renderer::mainCamera(m_win->scene());
+    opt.lighting = showLighting;
     Renderer::render(p, m_win->scene(), m_cam, size(), opt);
+    if (showColliders)
+        Renderer::drawColliders(p, m_win->scene(), view());
+    Tilemap* tm = paintTarget();
     drawGizmos(p);
+    if (tm)
+        drawTileOverlay(p, tm);
 
     p.setPen(QColor(200, 200, 200));
     static const char* names[] = {"移動 (W)", "旋轉 (E)", "縮放 (R)"};
+    static const char* tileModes[] = {"", "Tile 筆刷 (B)", "Tile 矩形 (U)", "Tile 橡皮擦 (X)"};
+    QString toolName = tm ? QString(tileModes[m_palette->mode()]) : QString(names[m_tool]);
+    if (tm && m_hoverValid)
+        toolName += QString("  格子 (%1, %2)").arg(m_hoverCell.x()).arg(m_hoverCell.y());
     QString info = QString("%1   縮放 %2%   中鍵/右鍵/Alt+左鍵 平移，滾輪縮放，F 對焦")
-                       .arg(names[m_tool]).arg(int(m_cam.zoom * 100));
+                       .arg(toolName).arg(int(m_cam.zoom * 100));
     p.drawText(QRectF(8, height() - 22, width() - 16, 18), Qt::AlignLeft | Qt::AlignVCenter, info);
     if (m_win->isPlaying()) {
         p.setPen(QColor(255, 200, 80));
@@ -273,7 +309,14 @@ GameObject* SceneView::pick(const QPointF& world) const
             if (!ok || !Renderer::localBounds(go).contains(inv.map(world)))
                 continue;
         }
-        if (order < 100000) {
+        if (auto* tm = go->get<Tilemap>(); tm && order < 100000) {
+            // Tilemap：只有點到「有放 tile 的格子」才算選到
+            bool ok2 = false;
+            QTransform inv2 = go->worldMatrix().inverted(&ok2);
+            if (!ok2 || tm->tileAt(tm->cellAt(inv2.map(world))) < 0)
+                continue;
+            order = tm->sortingOrder;
+        } else if (order < 100000) {
             if (auto* sr = go->get<SpriteRenderer>())
                 order = sr->sortingOrder;
             else if (auto* tr = go->get<TextRenderer>())
@@ -299,7 +342,7 @@ static double distToSegment(QPointF p, QPointF a, QPointF b)
 SceneView::Drag SceneView::hitGizmo(const QPointF& s) const
 {
     GameObject* sel = m_win->selectedObject();
-    if (!sel || Renderer::isUI(sel))
+    if (!sel || Renderer::isUI(sel) || paintTarget())
         return None;
     QPointF c = view().map(sel->worldPosition());
     QPointF xEnd = c + QPointF(kGizmoLen, 0), yEnd = c + QPointF(0, -kGizmoLen);
@@ -330,6 +373,31 @@ void SceneView::mousePressEvent(QMouseEvent* e)
     }
     if (e->button() != Qt::LeftButton)
         return;
+
+    if (Tilemap* tm = paintTarget()) {   // ---- Tile 繪製
+        QPoint cell = cellUnder(tm, e->position());
+        if (e->modifiers() & Qt::ControlModifier) {   // 滴管：取用這格的 tile
+            int t = tm->tileAt(cell);
+            if (t >= 0) {
+                m_palette->setTile(t);
+                if (m_palette->mode() == TilePalette::Erase)
+                    m_palette->setMode(TilePalette::Paint);
+            }
+            return;
+        }
+        m_tileErase = m_palette->mode() == TilePalette::Erase || (e->modifiers() & Qt::ShiftModifier);
+        m_win->beginInteractive();
+        if (m_palette->mode() == TilePalette::Rect) {
+            m_drag = TileRect;
+            m_rectStart = cell;
+        } else {
+            m_drag = TilePaint;
+            m_lastCell = cell;
+            paintCell(tm, cell);
+        }
+        update();
+        return;
+    }
 
     QPointF world = toWorld(e->position());
     m_pressWorld = world;
@@ -366,6 +434,21 @@ void SceneView::mouseMoveEvent(QMouseEvent* e)
         return;
     }
     m_lastScreen = screen;
+    if (Tilemap* tm = paintTarget()) {
+        QPoint cell = cellUnder(tm, screen);
+        bool changed = !m_hoverValid || cell != m_hoverCell;
+        m_hoverCell = cell;
+        m_hoverValid = true;
+        if (m_drag == TilePaint && cell != m_lastCell) {
+            paintLine(tm, m_lastCell, cell);
+            m_lastCell = cell;
+        }
+        setCursor(Qt::CrossCursor);
+        if (changed)
+            update();
+        return;
+    }
+    m_hoverValid = false;
     GameObject* sel = m_win->selectedObject();
     if (m_drag == None || !sel) {
         Drag h = hitGizmo(screen);
@@ -427,6 +510,20 @@ void SceneView::mouseReleaseEvent(QMouseEvent*)
     unsetCursor();
     if (d == None || d == Pan)
         return;
+    if (d == TilePaint || d == TileRect) {
+        Tilemap* tm = paintTarget();
+        if (tm && d == TileRect && m_hoverValid) {
+            QPoint a = m_rectStart, b = m_hoverCell;
+            for (int y = std::min(a.y(), b.y()); y <= std::max(a.y(), b.y()); ++y)
+                for (int x = std::min(a.x(), b.x()); x <= std::max(a.x(), b.x()); ++x)
+                    paintCell(tm, QPoint(x, y));
+        }
+        m_win->endInteractive(m_tileErase ? "Erase Tiles" : "Paint Tiles");
+        if (m_palette)
+            m_palette->refresh();
+        update();
+        return;
+    }
     QString text = (d == Rotate) ? "Rotate" : (d >= ScaleUniform) ? "Scale" : "Move";
     m_win->endInteractive(text);
 }
@@ -455,6 +552,15 @@ void SceneView::keyPressEvent(QKeyEvent* e)
 {
     if (e->key() == Qt::Key_Space && !e->isAutoRepeat())
         m_spaceHeld = true;
+    if (m_palette && m_palette->target() && e->modifiers() == Qt::NoModifier) {
+        switch (e->key()) {
+        case Qt::Key_B: m_palette->setMode(TilePalette::Paint); return;
+        case Qt::Key_U: m_palette->setMode(TilePalette::Rect); return;
+        case Qt::Key_X: m_palette->setMode(TilePalette::Erase); return;
+        case Qt::Key_Escape: m_palette->setMode(TilePalette::Off); return;
+        default: break;
+        }
+    }
     QWidget::keyPressEvent(e);
 }
 
@@ -507,4 +613,96 @@ void SceneView::dropEvent(QDropEvent* e)
         }
     }
     e->acceptProposedAction();
+}
+
+// ------------------------------------------------------------------ tile painting
+void SceneView::setTilePalette(TilePalette* p)
+{
+    m_palette = p;
+    connect(p, &TilePalette::changed, this, [this] {
+        m_hoverValid = false;
+        update();
+    });
+}
+
+Tilemap* SceneView::paintTarget() const
+{
+    if (!m_palette || !m_palette->active())
+        return nullptr;
+    Tilemap* tm = m_palette->target();
+    GameObject* sel = m_win->selectedObject();
+    return (tm && sel == tm->gameObject && sel->activeInHierarchy()) ? tm : nullptr;
+}
+
+QPoint SceneView::cellUnder(Tilemap* tm, const QPointF& screen) const
+{
+    bool ok = false;
+    QTransform inv = tm->gameObject->worldMatrix().inverted(&ok);
+    return tm->cellAt(ok ? inv.map(toWorld(screen)) : QPointF());
+}
+
+void SceneView::paintCell(Tilemap* tm, const QPoint& cell)
+{
+    int t = m_tileErase ? -1 : m_palette->tile();
+    if (tm->tileAt(cell) != t)
+        tm->setTile(cell, t);
+}
+
+// Bresenham：快速拖曳時補上中間的格子，避免斷線
+void SceneView::paintLine(Tilemap* tm, QPoint a, const QPoint& b)
+{
+    int dx = std::abs(b.x() - a.x()), dy = -std::abs(b.y() - a.y());
+    int sx = a.x() < b.x() ? 1 : -1, sy = a.y() < b.y() ? 1 : -1;
+    int err = dx + dy;
+    for (int guard = 0; guard < 10000; ++guard) {
+        paintCell(tm, a);
+        if (a == b)
+            break;
+        int e2 = 2 * err;
+        if (e2 >= dy) { err += dy; a.rx() += sx; }
+        if (e2 <= dx) { err += dx; a.ry() += sy; }
+    }
+}
+
+void SceneView::drawTileOverlay(QPainter& p, Tilemap* tm)
+{
+    QTransform m = tm->gameObject->worldMatrix() * view();
+    p.setRenderHint(QPainter::Antialiasing, false);
+    // 有內容範圍的淡格線
+    QRect b = tm->bounds();
+    if (b.isValid() && tm->cellSize.x() * m_cam.zoom >= 6) {
+        b.adjust(-2, -2, 2, 2);
+        p.setPen(QPen(QColor(255, 255, 255, 28), 1));
+        for (int x = b.left(); x <= b.right() + 1; ++x) {
+            QRectF top = tm->cellRect(QPoint(x, b.top())), bot = tm->cellRect(QPoint(x, b.bottom()));
+            p.drawLine(m.map(QPointF(top.left(), top.top())), m.map(QPointF(bot.left(), bot.bottom())));
+        }
+        for (int y = b.top(); y <= b.bottom() + 1; ++y) {
+            QRectF l = tm->cellRect(QPoint(b.left(), y)), r = tm->cellRect(QPoint(b.right(), y));
+            p.drawLine(m.map(QPointF(l.left(), l.top())), m.map(QPointF(r.right(), r.top())));
+        }
+    }
+    if (!m_hoverValid)
+        return;
+    QRect area(m_hoverCell, m_hoverCell);
+    if (m_drag == TileRect)
+        area = QRect(QPoint(std::min(m_rectStart.x(), m_hoverCell.x()), std::min(m_rectStart.y(), m_hoverCell.y())),
+                     QPoint(std::max(m_rectStart.x(), m_hoverCell.x()), std::max(m_rectStart.y(), m_hoverCell.y())));
+    QRectF local = tm->cellRect(area.topLeft()).united(tm->cellRect(area.bottomRight()));
+    QPolygonF poly = m.map(QPolygonF(local));
+    bool erase = m_palette->mode() == TilePalette::Erase || (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier);
+    if (!erase) {   // 半透明預覽要畫的 tile
+        QPixmap sheet = Assets::image(tm->tileset);
+        if (!sheet.isNull()) {
+            QRect src = tm->sourceRect(sheet, m_palette->tile());
+            p.setOpacity(0.55);
+            for (int y = area.top(); y <= area.bottom(); ++y)
+                for (int x = area.left(); x <= area.right(); ++x)
+                    p.drawPixmap(m.mapRect(tm->cellRect(QPoint(x, y))), sheet, src);
+            p.setOpacity(1.0);
+        }
+    }
+    p.setPen(QPen(erase ? QColor(255, 90, 90) : QColor(255, 200, 60), 2));
+    p.setBrush(erase ? QColor(255, 60, 60, 50) : QColor(255, 200, 60, 30));
+    p.drawPolygon(poly);
 }

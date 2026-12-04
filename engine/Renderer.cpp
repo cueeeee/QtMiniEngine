@@ -1,8 +1,12 @@
 #include "Renderer.h"
 #include "Assets.h"
+#include "Physics.h"
 #include "Project.h"
 #include "Scene.h"
+#include <QElapsedTimer>
 #include <QFontMetricsF>
+#include <QRadialGradient>
+#include <cmath>
 #include <QPolygonF>
 #include <algorithm>
 
@@ -17,6 +21,8 @@ CameraView Renderer::mainCamera(Scene* scene)
             v.center = go->worldPosition();
             v.zoom = cam->zoom;
             v.background = cam->background;
+            v.lighting = cam->lighting;
+            v.ambient = cam->ambient;
             break;
         }
     }
@@ -57,6 +63,95 @@ static void drawText(QPainter& p, TextRenderer* tr)
               : tr->alignment == TextRenderer::Right ? Qt::AlignRight
                                                      : Qt::AlignHCenter;
     p.drawText(textRect(tr), align | Qt::AlignVCenter, tr->text);
+}
+
+static void drawTilemap(QPainter& p, Tilemap* tm, const QRectF& visibleFlipped)
+{
+    QPixmap sheet = Assets::image(tm->tileset);
+    for (auto it = tm->cells.constBegin(); it != tm->cells.constEnd(); ++it) {
+        QRectF cell = tm->cellRect(it.key());
+        QRectF target(cell.x(), -cell.y() - cell.height(), cell.width(), cell.height());   // 翻轉後的座標
+        if (!target.intersects(visibleFlipped))
+            continue;
+        target.adjust(-0.02, -0.02, 0.02, 0.02);   // 避免縮放時格子之間出現細縫
+        if (!sheet.isNull()) {
+            p.drawPixmap(target, sheet, QRectF(tm->sourceRect(sheet, it.value())));
+        } else {
+            QColor c = QColor::fromHsv((it.value() * 47) % 360, 120, 200);
+            p.fillRect(target, c);
+        }
+    }
+}
+
+// 光照：先填環境光，再用「相加」把每盞燈畫上去，最後用「相乘」蓋在畫面上
+static void renderLighting(QPainter& p, Scene* scene, const QColor& ambient, const CameraView& cam,
+                           const QSizeF& vp, const QTransform& base, bool animate)
+{
+    static QElapsedTimer clock;
+    if (!clock.isValid())
+        clock.start();
+    double t = clock.elapsed() / 1000.0;
+    QSize size(std::max(1, int(std::ceil(vp.width()))), std::max(1, int(std::ceil(vp.height()))));
+    QImage lm(size, QImage::Format_ARGB32_Premultiplied);
+    lm.fill(ambient);
+    QPainter lp(&lm);
+    lp.setRenderHint(QPainter::Antialiasing);
+    lp.setCompositionMode(QPainter::CompositionMode_Plus);
+    lp.setPen(Qt::NoPen);
+    QTransform view = Renderer::viewTransform(cam, vp);
+    for (GameObject* go : scene->allInOrder()) {
+        auto* light = go->get<Light2D>();
+        if (!light || !light->enabled || !go->activeInHierarchy())
+            continue;
+        double intensity = light->intensity;
+        if (animate && light->flicker > 0) {
+            double seed = double(go->id % 97);
+            double f = 0.5 + 0.25 * std::sin(t * 11.0 + seed) + 0.25 * std::sin(t * 23.7 + seed * 2.0);
+            intensity *= 1.0 - light->flicker * f * 0.6;
+        }
+        QPointF c = view.map(go->worldPosition());
+        double r = light->radius * cam.zoom;
+        if (r < 1)
+            continue;
+        auto scaled = [intensity](const QColor& col, double k) {
+            return QColor(std::min(255, int(col.red() * intensity * k)), std::min(255, int(col.green() * intensity * k)),
+                          std::min(255, int(col.blue() * intensity * k)));
+        };
+        QRadialGradient g(c, r);
+        g.setColorAt(0.0, scaled(light->color, 1.0));
+        g.setColorAt(0.45, scaled(light->color, 0.55));
+        g.setColorAt(1.0, Qt::black);
+        lp.setBrush(g);
+        lp.drawEllipse(c, r, r);
+    }
+    lp.end();
+    p.save();
+    p.setTransform(base);
+    p.setCompositionMode(QPainter::CompositionMode_Multiply);
+    p.drawImage(QRectF(QPointF(0, 0), vp), lm);
+    p.restore();
+}
+
+void Renderer::drawColliders(QPainter& p, Scene* scene, const QTransform& view)
+{
+    p.save();
+    p.resetTransform();
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setBrush(Qt::NoBrush);
+    for (const ColliderShape& s : Physics::collectShapes(scene)) {
+        QColor c = s.trigger ? QColor(120, 200, 255) : QColor(120, 255, 120);
+        if (dynamic_cast<Tilemap*>(s.comp))
+            c = QColor(255, 180, 90);
+        p.setPen(QPen(c, 1, Qt::DashLine));
+        if (s.circle) {
+            QPointF center = view.map(s.center);
+            double r = s.radius * std::hypot(view.m11(), view.m12());
+            p.drawEllipse(center, r, r);
+        } else {
+            p.drawRect(view.mapRect(QRectF(s.box.minX, s.box.minY, s.box.maxX - s.box.minX, s.box.maxY - s.box.minY)));
+        }
+    }
+    p.restore();
 }
 
 static void drawShapeOrImage(QPainter& p, SpriteRenderer* sr, const QRectF& r)
@@ -170,6 +265,12 @@ QRectF Renderer::localBounds(GameObject* go)
         r = QRectF(-sr->size.x() / 2, -sr->size.y() / 2, sr->size.x(), sr->size.y());
     if (auto* tr = go->get<TextRenderer>(); tr && !tr->screenSpace)
         r = r.isNull() ? textRect(tr) : r.united(textRect(tr));
+    if (auto* tm = go->get<Tilemap>(); tm && !tm->cells.isEmpty()) {
+        QRect b = tm->bounds();
+        QRectF up = tm->cellRect(b.topLeft()).united(tm->cellRect(b.bottomRight()));   // Y 向上
+        QRectF down(up.x(), -up.bottom(), up.width(), up.height());
+        r = r.isNull() ? down : r.united(down);
+    }
     if (auto* cc = go->get<CircleCollider2D>(); cc && r.isNull())
         r = QRectF(cc->offset.x() - cc->radius, -cc->offset.y() - cc->radius, cc->radius * 2, cc->radius * 2);
     if (r.isNull())
@@ -215,6 +316,8 @@ void Renderer::render(QPainter& p, Scene* scene, const CameraView& cam, const QS
                 world.append({ps->sortingOrder, index, go, comp});
             else if (auto* b = dynamic_cast<UIButton*>(comp))
                 ui.append({b->sortingOrder, index, go, comp});
+            else if (auto* tm = dynamic_cast<Tilemap*>(comp))
+                world.append({tm->sortingOrder, index, go, comp});
         }
     }
     auto byOrder = [](const Item& a, const Item& b) {
@@ -228,12 +331,51 @@ void Renderer::render(QPainter& p, Scene* scene, const CameraView& cam, const QS
         if (auto* ps = dynamic_cast<ParticleSystem*>(it.comp)) {
             p.setTransform(view);   // 粒子是世界座標
             drawParticles(p, ps);
+        } else if (auto* tm = dynamic_cast<Tilemap*>(it.comp)) {
+            QTransform t = flip * it.go->worldMatrix() * view;
+            p.setTransform(t);
+            // 只畫看得到的格子
+            QRectF visible = t.inverted().mapRect(QRectF(QPointF(0, 0), vp * 1.0)).adjusted(-2, -2, 2, 2);
+            drawTilemap(p, tm, visible);
         } else {
             p.setTransform(flip * it.go->worldMatrix() * view);
             if (auto* sr = dynamic_cast<SpriteRenderer*>(it.comp))
                 drawSprite(p, sr);
             else
                 drawText(p, static_cast<TextRenderer*>(it.comp));
+        }
+        p.restore();
+    }
+
+    // 2D 光照
+    bool lit = opt.lighting && (opt.editorMode ? opt.gameCamera.lighting : cam.lighting);
+    if (lit)
+        renderLighting(p, scene, opt.editorMode ? opt.gameCamera.ambient : cam.ambient, cam, vp, base,
+                       opt.animateLights && !opt.editorMode);
+
+    // 腳本的除錯圖形
+    if (opt.debug && !opt.debug->isEmpty()) {
+        p.save();
+        p.setTransform(view);
+        for (const DebugShape& d : *opt.debug) {
+            QPen pen(d.color, d.width / std::max(0.01, cam.zoom));
+            pen.setCosmetic(false);
+            p.setPen(pen);
+            p.setBrush(Qt::NoBrush);
+            switch (d.kind) {
+            case DebugShape::Line: p.drawLine(d.a, d.b); break;
+            case DebugShape::Rect: p.drawRect(QRectF(d.a, QSizeF(d.b.x(), d.b.y()))); break;
+            case DebugShape::Circle: p.drawEllipse(d.a, d.radius, d.radius); break;
+            case DebugShape::Text: {
+                p.save();
+                QPointF s = view.map(d.a);
+                p.setTransform(base);
+                p.setPen(d.color);
+                p.drawText(base.inverted().map(s), d.text);
+                p.restore();
+                break;
+            }
+            }
         }
         p.restore();
     }

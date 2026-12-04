@@ -19,6 +19,7 @@ class GameObjectProxy : public QObject {
     Q_PROPERTY(bool alive READ alive)
     Q_PROPERTY(double x READ x WRITE setX)
     Q_PROPERTY(double y READ y WRITE setY)
+    Q_PROPERTY(int layer READ layer WRITE setLayer)
 public:
     GameObjectProxy(GameRuntime* rt, GameObject* go);
     GameObject* go = nullptr;
@@ -39,6 +40,9 @@ public:
     Q_INVOKABLE QJSValue addComponent(const QString& type);
     Q_INVOKABLE QJSValue getScript(const QString& fileName = QString());
     Q_INVOKABLE QJSValue getParent();
+    Q_INVOKABLE QJSValue getScripts();
+    int layer() const;
+    void setLayer(int l);
     Q_INVOKABLE void destroyObject();   // JS 端叫 destroy()（QObject 已占用 destroy 這個名字）
 
 private:
@@ -158,9 +162,12 @@ public:
     void setGravityY(double v);
     // 回傳 { gameObject, x, y, normalX, normalY, distance } 或 null
     Q_INVOKABLE QJSValue raycast(double x, double y, double dirX, double dirY, double maxDistance = 100000,
-                                 const QJSValue& ignore = QJSValue(), bool includeTriggers = false);
-    Q_INVOKABLE QJSValue overlapPoint(double x, double y);
-    Q_INVOKABLE QJSValue overlapCircle(double x, double y, double radius);
+                                 const QJSValue& ignore = QJSValue(), bool includeTriggers = false,
+                                 int layerMask = -1);
+    Q_INVOKABLE QJSValue overlapPoint(double x, double y, int layerMask = -1);
+    Q_INVOKABLE QJSValue overlapCircle(double x, double y, double radius, int layerMask = -1);
+    Q_INVOKABLE int layer(const QString& name) const;           // 圖層名稱 → 編號
+    Q_INVOKABLE int mask(const QJSValue& layers) const;         // ["Ground", "Enemy"] → 位元遮罩
 
 private:
     GameRuntime* m_rt;
@@ -211,4 +218,22 @@ public:
 
 private:
     GameRuntime* m_rt;
+};
+
+// 除錯繪圖：Draw.line / rect / circle / text（世界座標，只顯示一幀，每幀都要重畫）
+class DrawApi : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(bool enabled READ enabled WRITE setEnabled)
+public:
+    explicit DrawApi(GameRuntime* rt) : m_rt(rt) {}
+    bool enabled() const { return m_enabled; }
+    void setEnabled(bool e) { m_enabled = e; }
+    Q_INVOKABLE void line(double x1, double y1, double x2, double y2, const QString& color = "#ff5050", double width = 2);
+    Q_INVOKABLE void rect(double x, double y, double w, double h, const QString& color = "#ff5050", double width = 2);
+    Q_INVOKABLE void circle(double x, double y, double r, const QString& color = "#ff5050", double width = 2);
+    Q_INVOKABLE void text(double x, double y, const QString& text, const QString& color = "#ffffff");
+
+private:
+    GameRuntime* m_rt;
+    bool m_enabled = true;
 };

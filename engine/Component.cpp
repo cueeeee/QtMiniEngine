@@ -121,5 +121,7 @@ void ComponentRegistry::registerBuiltins()
     registerType("Camera", [] { return std::make_unique<Camera>(); });
     registerType("ParticleSystem", [] { return std::make_unique<ParticleSystem>(); });
     registerType("AudioSource", [] { return std::make_unique<AudioSource>(); });
+    registerType("Light2D", [] { return std::make_unique<Light2D>(); });
+    registerType("Tilemap", [] { return std::make_unique<Tilemap>(); });
     registerType("Script", [] { return std::make_unique<ScriptComponent>(); });
 }

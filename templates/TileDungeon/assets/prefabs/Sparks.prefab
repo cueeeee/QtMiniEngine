@@ -1,0 +1,58 @@
+{
+  "id": 1001,
+  "name": "Sparks",
+  "active": true,
+  "components": [
+    {
+      "type": "Transform",
+      "enabled": true,
+      "position": [
+        0,
+        0
+      ],
+      "rotation": 0,
+      "scale": [
+        1,
+        1
+      ]
+    },
+    {
+      "type": "ParticleSystem",
+      "enabled": true,
+      "emitting": false,
+      "rate": 0,
+      "burst": 22,
+      "duration": 0,
+      "maxParticles": 500,
+      "lifetime": 0.35,
+      "speed": 170,
+      "speedRandom": 0.3,
+      "direction": 90,
+      "spread": 360,
+      "gravityScale": 0,
+      "startSize": 8,
+      "endSize": 1,
+      "startColor": "#fff0a0",
+      "endColor": "#00ff6000",
+      "shape": "Circle",
+      "emitRadius": 0,
+      "sortingOrder": 10
+    },
+    {
+      "type": "Light2D",
+      "enabled": true,
+      "color": "#ffa050",
+      "radius": 120,
+      "intensity": 1.2,
+      "flicker": 0.0
+    },
+    {
+      "type": "Script",
+      "enabled": true,
+      "script": "scripts/Flash.js",
+      "fields": {
+        "lifetime": 0.4
+      }
+    }
+  ]
+}

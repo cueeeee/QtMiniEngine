@@ -1,6 +1,6 @@
 # QtMiniEngine
 
-QtMiniEngine is a 2D game engine written in C++17 with Qt 6. It provides a scene editor, a component-based object model, JavaScript scripting, a simple 2D physics system, and a build pipeline that packages a project as a standalone executable. Its workflow is modeled on Unity: create a project in the Project Hub, compose scenes from game objects and components, attach scripts, test in Play mode, and build.
+QtMiniEngine is a 2D game engine written in C++17 with Qt 6. It provides a scene editor, a component-based object model, JavaScript scripting, a simple 2D physics system with collision layers, tilemaps, 2D lighting, and a build pipeline that packages a project as a standalone executable. Its workflow is modeled on Unity: create a project in the Project Hub, compose scenes from game objects and components, attach scripts, test in Play mode, and build.
 
 ## Contents
 
@@ -32,7 +32,7 @@ A game project is a directory with the following structure:
 
 ```
 MyGame/
-├── project.json      Project settings (name, resolution, start scene, gravity)
+├── project.json      Project settings (name, resolution, start scene, gravity, layers)
 ├── scenes/*.scene    Scene files (JSON)
 └── assets/           Sprites, scripts (.js), audio clips, and prefabs (.prefab)
 ```
@@ -69,7 +69,7 @@ cmake --build build
 
 The editor starts in the Project Hub, which lists recently opened projects. From the Hub the user can:
 
-- create a new project from a template (Empty 2D, Mini Platformer, or Space Shooter);
+- create a new project from a template (Empty 2D, Mini Platformer, Space Shooter, or Tile Dungeon);
 - add an existing project by selecting a directory that contains `project.json`;
 - open a listed project, or remove it from the list without deleting any files.
 
@@ -88,6 +88,13 @@ The table below maps Unity concepts to their counterparts in QtMiniEngine.
 | Inspector window | Inspector panel generated from component properties; numeric fields support drag-to-adjust |
 | Scene view | Scene view with move (W), rotate (E), and scale (R) tools, grid snapping, and frame selection (F) |
 | Game view, Play / Pause / Step | Game view with frame-rate display |
+| Profiler | Profiler panel with per-frame timings for update, physics, late update, and rendering |
+| Script recompilation in Play mode | Hot reload: saving a script during Play mode replaces its functions and keeps its state |
+| Tilemap and Tile Palette | `Tilemap` component; Tile Palette panel with brush, rectangle, eraser, and picker tools |
+| 2D lights (URP 2D) | `Light2D` component and per-camera ambient color |
+| Layers and the Layer Collision Matrix | Eight named layers per project and a symmetric collision matrix |
+| Gizmos, `Debug.DrawLine` | Collider display in the Scene and Game views; `Draw` API for per-frame debug shapes |
+| DOTween, `Invoke`, C# events, `SendMessage` | `Tween`, `Timer`, `Events`, `gameObject.sendMessage()` |
 | Inspection during Play mode | Hierarchy and Inspector reflect the running scene; edits are discarded when Play mode stops |
 | Project window | Project panel with thumbnails; assets can be dragged into the scene |
 | Console | Console panel; double-clicking a script error opens the script at the reported line |
@@ -96,14 +103,14 @@ The table below maps Unity concepts to their counterparts in QtMiniEngine.
 | Multiple scenes, `SceneManager.LoadScene` | Multiple scenes, `Scene.load()` |
 | C# `MonoBehaviour` with public fields | JavaScript scripts; top-level fields appear in the Inspector |
 | `Rigidbody2D`, `BoxCollider2D`, `CircleCollider2D`, triggers | Equivalent components and collision callbacks |
-| `Physics2D.Raycast`, `OverlapPoint`, `OverlapCircle` | `Physics.raycast()`, `overlapPoint()`, `overlapCircle()` |
+| `Physics2D.Raycast`, `OverlapPoint`, `OverlapCircle`, layer masks | `Physics.raycast()`, `overlapPoint()`, `overlapCircle()`, `Physics.mask()` |
 | Sprite sheet animation | `SpriteAnimator` component |
 | Particle System | `ParticleSystem` component |
 | `AudioSource` | `AudioSource` component and `Audio` API |
 | UI Button, Image, Text | `UIButton`, screen-space `SpriteRenderer`, screen-space `TextRenderer` |
 | `PlayerPrefs` | `Storage` API |
 | `Time.timeScale`, camera shake | `Time.timeScale`, `Screen.shake()` |
-| Project Settings | Resolution, start scene, gravity, pixel-art filtering |
+| Project Settings | Resolution, start scene, gravity, pixel-art filtering, physics layers |
 | Build Settings, Build and Run | Build dialog; macOS and Windows dependencies are deployed automatically |
 
 ### Coordinate System
@@ -126,8 +133,34 @@ World coordinates follow Unity's 2D conventions: one unit equals one pixel, the 
 | `CircleCollider2D` | Circle collider; may be a trigger. |
 | `ParticleSystem` | Emits particles with configurable rate, burst, lifetime, speed, direction, spread, gravity, and size and color interpolation. |
 | `AudioSource` | Plays an audio clip with volume, looping, and play-on-start options. |
-| `Camera` | Background color and zoom. The first active camera in the scene is used for rendering. |
+| `Camera` | Background color and zoom. The first active camera in the scene is used for rendering. With `Lighting` enabled, the scene is darkened to the `Ambient` color and lit by `Light2D` components. |
+| `Light2D` | A radial point light with color, radius, intensity, and an optional flicker amount for torches and fires. Lights are additive and only take effect when the main camera has `Lighting` enabled. |
+| `Tilemap` | A grid of tiles taken from a tileset image. `Tile Width` and `Tile Height` give the size of a tile in the image; `Cell Size` gives its size in the world. With `Collision` enabled, adjacent solid tiles are merged into a small number of box colliders. `Solid Tiles` restricts collision to a list of tile indices, such as `0-3, 8`; an empty list makes every tile solid. |
 | `Script` | Attaches a JavaScript file. A game object may have several scripts. |
+
+### Collision Layers
+
+Every game object belongs to one of eight layers, selected with the Layer field at the top of the Inspector. Layer names and the collision matrix are edited under Project Settings > Physics Layers. When a pair of layers is switched off, objects on those layers pass through each other and raise no collision or trigger events. Scripts can restrict queries to particular layers with a mask, for example `Physics.raycast(x, y, dx, dy, 300, this.gameObject, false, Physics.mask(["Ground", "Player"]))`.
+
+### Painting Tilemaps
+
+1. Create a tilemap with GameObject > 2D Object > Tilemap, or add a `Tilemap` component to an existing object, and assign a tileset image.
+2. Select the object. The Tile Palette panel shows the tileset divided into tiles.
+3. Click a tile in the palette, then paint in the Scene view.
+
+| Tool | Key | Action |
+|---|---|---|
+| Brush | B | Paints single cells; dragging paints a continuous line |
+| Rectangle | U | Fills the dragged rectangle |
+| Eraser | X | Clears cells; holding Shift with the brush also erases |
+| Picker | Ctrl or Cmd + click | Selects the tile under the cursor |
+| Select | Esc, W, E, R | Returns to the normal transform tools |
+
+Each stroke is a single undo step. A common arrangement is one tilemap for the floor without collision and a second tilemap for walls with collision enabled.
+
+### View Menu
+
+The View menu toggles the Scene grid, collider outlines in the Scene and Game views, a lighting preview in the Scene view, the frame statistics overlay in the Game view, and the visibility of each panel.
 
 ---
 
@@ -196,7 +229,7 @@ Every component property is readable and writable from a script, for example `th
 
 ### Game Objects
 
-Game objects returned by `this.gameObject`, collision callbacks, and `Scene.find()` provide `name`, `tag`, `active`, `x`, `y`, `alive`, `transform`, `destroy()`, `getComponent(type)`, `addComponent(type)`, `getScript(fileName)`, and `getParent()`.
+Game objects returned by `this.gameObject`, collision callbacks, and `Scene.find()` provide `name`, `tag`, `layer`, `active`, `x`, `y`, `alive`, `transform`, `destroy()`, `getComponent(type)`, `addComponent(type)`, `getScript(fileName)`, `getScripts()`, `sendMessage(method, ...args)`, and `getParent()`. `sendMessage` calls the named method on every script of the object that defines it. The `layer` property accepts either a layer index or a layer name.
 
 Some components accept commands through properties:
 
@@ -213,7 +246,7 @@ Some components accept commands through properties:
 | `Input` | `getKey(name)`, `getKeyDown(name)`, `getKeyUp(name)`, `getAxis("Horizontal" \| "Vertical")`, `getMouseButton(i)`, `getMouseButtonDown(i)`, `getMouseButtonUp(i)`, `mouseX`, `mouseY` (world), `mouseScreenX`, `mouseScreenY` (screen) |
 | `Scene` | `name`, `find(name)`, `findWithTag(tag)`, `findAllWithTag(tag)`, `instantiate(source, x, y)`, `create(name, x, y)`, `destroy(obj)`, `load(sceneName)`, `reload()` |
 | `Time` | `time`, `deltaTime`, `unscaledDeltaTime`, `timeScale` (writable), `frameCount` |
-| `Physics` | `raycast(x, y, dirX, dirY, maxDistance, ignore)`, `overlapPoint(x, y)`, `overlapCircle(x, y, r)`, `gravityX`, `gravityY` |
+| `Physics` | `raycast(x, y, dirX, dirY, maxDistance, ignore, includeTriggers, layerMask)`, `overlapPoint(x, y, layerMask)`, `overlapCircle(x, y, r, layerMask)`, `layer(name)`, `mask(names)`, `gravityX`, `gravityY` |
 | `Audio` | `play(clip, volume)`, `playMusic(clip, volume)`, `stopMusic()`, `stop(handle)`, `stopAll()` |
 | `Storage` | `setItem(key, value)`, `getItem(key, defaultValue)`, `hasItem(key)`, `removeItem(key)`, `clear()` |
 | `Screen` | `width`, `height`, `shake(amount, duration)`, `screenToWorld(x, y)` |
@@ -221,10 +254,40 @@ Some components accept commands through properties:
 | `Game` | `width`, `height`, `quit()`, `random(min, max)` |
 | `Mathf` | `clamp(v, a, b)`, `lerp(a, b, t)`, `moveTowards(current, target, maxDelta)`, `distance(x1, y1, x2, y2)` |
 | `GameData` | An empty object that persists across scene loads for the lifetime of the process |
+| `Draw` | `line(x1, y1, x2, y2, color, width)`, `rect(x, y, w, h, color, width)`, `circle(x, y, r, color, width)`, `text(x, y, text, color)`, `enabled` |
+| `Tween` | `to(target, props, duration, easing, options)` |
+| `Timer` | `after(seconds, fn)`, `every(seconds, fn)`, `cancel(id)`, `cancelAll()` |
+| `Events` | `on(name, fn)`, `once(name, fn)`, `off(name, fn)`, `emit(name, ...args)` |
 
-`Scene.instantiate()` accepts a game object, the name of a game object (typically an inactive template), or a prefab path. `Physics.raycast()` returns `{ gameObject, x, y, normalX, normalY, distance }` or `null`. `Storage` persists data across application runs.
+`Scene.instantiate()` accepts a game object, the name of a game object (typically an inactive template), or a prefab path. `Physics.raycast()` returns `{ gameObject, x, y, normalX, normalY, distance }` or `null`; `overlapPoint()` returns a game object or `null`, and `overlapCircle()` returns an array. `Storage` persists data across application runs.
 
-Key names are `a`–`z`, `0`–`9`, `left`, `right`, `up`, `down`, `space`, `enter`, `escape`, `shift`, `ctrl`, and `tab`.
+Key names are `a`–`z`, `0`–`9`, `f1`–`f12`, `left`, `right`, `up`, `down`, `space`, `enter`, `escape`, `shift`, `ctrl`, and `tab`.
+
+### Tweens, Timers, and Events
+
+`Tween.to()` interpolates numbers, colors (`"#rrggbb"` or `"#aarrggbb"`), and `{x, y}` values on any script-visible object, including transforms and components. It returns a handle with `then(fn)` and `stop()`; a tween stops automatically when its target is destroyed. The options object accepts `delay`, `loop`, `yoyo`, `unscaled` (ignore `Time.timeScale`), and `onComplete`. Available easing functions are `linear`, `easeInQuad`, `easeOutQuad`, `easeInOutQuad`, `easeInCubic`, `easeOutCubic`, `easeInOutCubic`, `easeInBack`, `easeOutBack`, `easeOutElastic`, and `easeOutBounce`.
+
+```js
+start() {
+    // Bob up and down forever
+    Tween.to(this.transform, { y: this.transform.y + 6 }, 0.7, "easeInOutQuad", { loop: true, yoyo: true });
+    // Fire a callback after two seconds, and another every half second
+    Timer.after(2, () => Debug.log("two seconds"));
+    this.tick = Timer.every(0.5, () => this.blink());
+    // React to a message sent from any other script
+    Events.on("coinCollected", (total) => this.score = total);
+}
+```
+
+`Events` is a global message bus that decouples scripts: the sender calls `Events.emit("name", ...args)` without knowing the receivers. All tweens, timers, and event listeners are cleared when a scene is loaded.
+
+### Debug Drawing
+
+`Draw` adds shapes in world coordinates that are displayed for the current frame only, which makes it suitable for visualizing raycasts, ranges, and paths from `update`. Setting `Draw.enabled = false` suppresses all debug shapes without removing the calls.
+
+### Hot Reload
+
+While the game is running in the editor, saving a script, either in the built-in editor or in an external editor, reloads it immediately. The new functions replace the old ones on every instance of the script, and the current values of all data fields are preserved. A change to the initial value of a field therefore takes effect on the next Play. A script that fails to compile is reported in the Console and the previous version keeps running.
 
 The editor provides the same reference under Help > Script API.
 
@@ -254,13 +317,14 @@ engine (MiniEngineCore)
                      parent / children              ├── Transform
                                                     ├── SpriteRenderer, SpriteAnimator, TextRenderer, UIButton
                                                     ├── Rigidbody2D, BoxCollider2D, CircleCollider2D
-                                                    ├── Camera, ParticleSystem, AudioSource
+                                                    ├── Camera, Light2D, Tilemap, ParticleSystem, AudioSource
                                                     └── ScriptComponent ──> .js file
   GameRuntime ──> Physics, Renderer, Input, AudioSystem, QJSEngine (ScriptApi)
   GameView (QWidget) displays a GameRuntime
 
 editor: ProjectHub, MainWindow, SceneView, HierarchyPanel, InspectorPanel,
-        ScriptEditor, Builder, BuildDialog, ProjectSettingsDialog
+        TilePalette, ProfilerPanel, ScriptEditor, Builder, BuildDialog,
+        ProjectSettingsDialog
 player: main.cpp (PlayerWindow derives from GameView)
 ```
 
@@ -270,11 +334,14 @@ Each call to `GameRuntime::tick()` performs the following steps:
 
 1. UI button input
 2. Script `update`
-3. Physics, in fixed sub-steps of at most 1/120 s, followed by collision and trigger callbacks
-4. Script `lateUpdate`
-5. Animators, particle systems, and audio sources
-6. Deferred destruction of game objects
-7. Deferred scene loading
+3. Timers and tweens
+4. Physics, in fixed sub-steps of at most 1/120 s, followed by collision and trigger callbacks
+5. Script `lateUpdate`
+6. Animators, particle systems, and audio sources
+7. Deferred destruction of game objects
+8. Deferred scene loading
+
+The time spent in each stage, together with the rendering time reported by the view, is recorded for the last 300 frames and displayed in the Profiler panel.
 
 ### Design Principles
 
@@ -286,7 +353,7 @@ Each call to `GameRuntime::tick()` performs the following steps:
 | Factory | `ComponentRegistry` creates components by type name | `Component.cpp` |
 | Command | Undo and redo are implemented with `QUndoCommand` scene snapshots | `MainWindow.cpp` |
 | Proxy | `GameObjectProxy` and `ComponentProxy` expose C++ objects to JavaScript and are invalidated when their targets are destroyed | `ScriptApi.h`, `GameRuntime.cpp` |
-| Observer | Qt signals connect the log to the Console and runtime frames to view repaints | `Log.h`, `GameView.cpp` |
+| Observer | Qt signals connect the log to the Console and runtime frames to view repaints; the script-level `Events` bus applies the same pattern to game logic | `Log.h`, `GameView.cpp`, `GameRuntime.cpp` |
 | Prototype | Prefabs are cloned from a stored JSON prototype | `Prefab.cpp` |
 | Facade | `AudioSystem` hides the choice between `QSoundEffect` and `QMediaPlayer` | `Audio.cpp` |
 | RAII | `std::unique_ptr` owns game objects and components | `Scene.cpp`, `GameObject.cpp` |
@@ -310,6 +377,7 @@ Each subdirectory of `templates/` is a template; an optional `preview.png` is sh
 | Empty 2D | A scene containing a single camera. |
 | Mini Platformer | A side-scrolling platformer with a main menu built from UI buttons, an animated player character, coin and enemy prefabs, particle effects, sound effects, camera shake, a moving platform, a physics-driven ball, and a best time saved with `Storage`. |
 | Space Shooter | A top-down shooter without gravity. Bullets, asteroids, and explosions are prefabs; it uses circle colliders, particle effects for the star field and engine exhaust, progressive difficulty, pausing via `Time.timeScale`, a game-over panel, and a saved high score. |
+| Tile Dungeon | A top-down dungeon built from a floor tilemap and a wall tilemap with merged colliders. The scene is dark and lit by flickering torches, glowing coins, and a light carried by the player. The player throws fireballs on the `Projectile` layer, which the collision matrix separates from the player and pickups. Slimes use raycasts with a layer mask to test line of sight. Coins, the door, and the end screen are connected through `Events`, `Timer`, and `Tween`. Pressing G in Play mode toggles the debug drawing of sight lines. |
 
 ---
 
@@ -318,4 +386,6 @@ Each subdirectory of `templates/` is a template; an optional `preview.png` is sh
 - Box colliders are axis-aligned and do not rotate with their objects.
 - Collisions between two dynamic bodies do not exchange momentum; each treats the other as static.
 - Nested prefabs and per-property prefab overrides are not supported; Apply synchronizes the entire object.
-- Tilemaps, line renderers, animation curves, and multiple cameras are not implemented.
+- Lights do not cast shadows, and the lighting pass is rendered on the CPU.
+- Tilemaps are rectangular grids; isometric and hexagonal layouts and rule tiles are not supported.
+- Line renderers, animation curves, and multiple cameras are not implemented.

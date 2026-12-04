@@ -12,6 +12,8 @@
 #include "ProjectHub.h"
 #include "ProjectSettingsDialog.h"
 #include "SceneView.h"
+#include "TilePalette.h"
+#include "ProfilerPanel.h"
 #include "ScriptEditor.h"
 #include <QAction>
 #include <QActionGroup>
@@ -275,7 +277,26 @@ void MainWindow::buildUi()
     consoleDock->setWidget(consoleBox);
     addDockWidget(Qt::BottomDockWidgetArea, consoleDock);
     tabifyDockWidget(projDock, consoleDock);
+
+    // ---- 下：Tile Palette、Profiler
+    m_tilePalette = new TilePalette(this);
+    m_sceneView->setTilePalette(m_tilePalette);
+    m_tileDock = new QDockWidget("Tile Palette", this);
+    m_tileDock->setObjectName("TilePaletteDock");
+    m_tileDock->setWidget(m_tilePalette);
+    addDockWidget(Qt::BottomDockWidgetArea, m_tileDock);
+    tabifyDockWidget(consoleDock, m_tileDock);
+    connect(m_sceneView, &SceneView::toolChanged, this, [this] { m_tilePalette->setMode(TilePalette::Off); });
+
+    m_profiler = new ProfilerPanel;
+    m_profilerDock = new QDockWidget("Profiler", this);
+    m_profilerDock->setObjectName("ProfilerDock");
+    m_profilerDock->setWidget(m_profiler);
+    addDockWidget(Qt::BottomDockWidgetArea, m_profilerDock);
+    tabifyDockWidget(m_tileDock, m_profilerDock);
     projDock->raise();
+
+    connect(&m_scriptWatcher, &QFileSystemWatcher::fileChanged, this, &MainWindow::onScriptFileChanged);
 
     statusBar()->showMessage("歡迎使用 QtMiniEngine");
 }
@@ -364,6 +385,7 @@ void MainWindow::buildMenus()
     addPreset(obj2d, "Circle", "Circle");
     addPreset(obj2d, "Triangle", "Triangle");
     addPreset(obj2d, "Sprite (圖片)…", "ImageSprite");
+    addPreset(obj2d, "Tilemap", "Tilemap");
     QMenu* phys = goMenu->addMenu("Physics");
     addPreset(phys, "Platform（靜態地板）", "Platform");
     addPreset(phys, "Physics Box（會掉落）", "PhysicsBox");
@@ -372,6 +394,7 @@ void MainWindow::buildMenus()
     QMenu* fx = goMenu->addMenu("Effects");
     addPreset(fx, "Particle System", "Particles");
     addPreset(fx, "Audio Source", "Audio");
+    addPreset(fx, "Light 2D", "Light");
     QMenu* ui = goMenu->addMenu("UI");
     addPreset(ui, "Button", "UIButton");
     addPreset(ui, "Text", "UIText");
@@ -379,14 +402,36 @@ void MainWindow::buildMenus()
     addPreset(goMenu, "World Text", "Text");
     addPreset(goMenu, "Camera", "Camera");
 
+    // ------------------------------------------------ View
+    QMenu* viewMenu = menuBar()->addMenu("&View");
+    auto toggle = [this, viewMenu](const QString& label, bool on, const std::function<void(bool)>& fn) {
+        QAction* a = viewMenu->addAction(label);
+        a->setCheckable(true);
+        a->setChecked(on);
+        connect(a, &QAction::toggled, this, fn);
+        return a;
+    };
+    toggle("Scene: Grid", true, [this](bool on) { m_sceneView->showGrid = on; m_sceneView->update(); });
+    toggle("Scene: Colliders", false, [this](bool on) { m_sceneView->showColliders = on; m_sceneView->update(); });
+    toggle("Scene: Lighting Preview", false, [this](bool on) { m_sceneView->showLighting = on; m_sceneView->update(); });
+    toggle("Game: Colliders", false, [this](bool on) { m_gameView->showColliders = on; m_gameView->update(); });
+    toggle("Game: Stats Overlay", true, [this](bool on) { m_gameView->showStats = on; m_gameView->update(); });
+    viewMenu->addSeparator();
+    viewMenu->addAction(m_tileDock->toggleViewAction());
+    viewMenu->addAction(m_profilerDock->toggleViewAction());
+    for (QDockWidget* d : findChildren<QDockWidget*>())
+        if (d != m_tileDock && d != m_profilerDock)
+            viewMenu->addAction(d->toggleViewAction());
+
     // ------------------------------------------------ Help
     QMenu* help = menuBar()->addMenu("&Help");
     help->addAction("Script API…", this, &MainWindow::showApiHelp);
     help->addAction("About", this, [this] {
         QMessageBox::about(this, "QtMiniEngine",
-                           "<h3>QtMiniEngine 1.1</h3><p>A 2D game engine written in C++17 with Qt 6.</p>"
+                           "<h3>QtMiniEngine 1.2</h3><p>A 2D game engine written in C++17 with Qt 6.</p>"
                            "<p>Scene editor, component system, prefabs, JavaScript scripting, 2D physics, "
-                           "sprite animation, particles, audio, UI, and standalone builds.</p>");
+                           "sprite animation, particles, tilemaps, 2D lighting, collision layers, tweens, "
+                           "hot reload, a frame profiler, audio, UI, and standalone builds.</p>");
     });
 
     // ------------------------------------------------ Toolbar
@@ -649,6 +694,7 @@ void MainWindow::showProjectSettings()
         dlg.apply();
         updateTitle();
         m_sceneView->update();
+        refresh(RefreshInspector);
     }
 }
 
@@ -671,6 +717,12 @@ void MainWindow::select(quint64 id)
         return;
     m_selected = id;
     m_hierarchy->setSelected(id);
+    GameObject* go = selectedObject();
+    m_tilePalette->setTarget(go);
+    if (go && go->get<Tilemap>() && !m_tileDock->isVisible())
+        m_tileDock->show();
+    if (go && go->get<Tilemap>())
+        m_tileDock->raise();
     refresh(RefreshInspector | RefreshViews);
 }
 
@@ -751,7 +803,58 @@ void MainWindow::flushRefresh()
         m_inspector->rebuild(selectedObject());
     else if (f & RefreshValues)
         m_inspector->refreshValues();
+    if (f & (RefreshInspector | RefreshValues))
+        m_tilePalette->setTarget(selectedObject());   // tileset 可能改了
     m_sceneView->update();
+}
+
+void MainWindow::showTilePalette(bool startPainting)
+{
+    m_tileDock->show();
+    m_tileDock->raise();
+    m_tilePalette->setTarget(selectedObject());
+    if (startPainting)
+        m_tilePalette->setMode(TilePalette::Paint);
+    m_tabs->setCurrentWidget(m_sceneView);
+    m_sceneView->setFocus();
+}
+
+// ------------------------------------------------------------------ 腳本熱重載
+void MainWindow::watchScripts()
+{
+    if (!m_scriptWatcher.files().isEmpty())
+        m_scriptWatcher.removePaths(m_scriptWatcher.files());
+    QStringList files;
+    for (const QString& rel : m_project.assets("script"))
+        files << m_project.assetAbs(rel);
+    if (!files.isEmpty())
+        m_scriptWatcher.addPaths(files);
+}
+
+void MainWindow::onScriptFileChanged(const QString& absPath)
+{
+    if (!m_runtime)
+        return;
+    // 有些編輯器存檔是「刪掉再寫入」，watcher 會失去這個檔案 → 重新加入
+    if (QFileInfo::exists(absPath) && !m_scriptWatcher.files().contains(absPath))
+        m_scriptWatcher.addPath(absPath);
+    QString rel = m_project.assetRel(absPath);
+    if (rel.isEmpty())
+        return;
+    bool scheduled = !m_pendingReloads.isEmpty();
+    m_pendingReloads.insert(rel);
+    if (scheduled)
+        return;
+    QTimer::singleShot(150, this, [this] {   // 合併短時間內的多次變更
+        QSet<QString> list = std::exchange(m_pendingReloads, {});
+        if (!m_runtime)
+            return;
+        for (const QString& r : list) {
+            int n = m_runtime->reloadScript(r);
+            if (n > 0)
+                statusBar()->showMessage(QString("熱重載 %1（%2 個實例）").arg(r).arg(n), 4000);
+        }
+    });
 }
 
 // Play 模式：同步 Hierarchy（結構變了才重建）與 Inspector 數值
@@ -802,7 +905,8 @@ GameObject* MainWindow::createPreset(const QString& kind, GameObject* parent)
             {"Empty", "GameObject"}, {"Square", "Square"}, {"Circle", "Circle"}, {"Triangle", "Triangle"},
             {"Platform", "Platform"}, {"PhysicsBox", "Box"}, {"PhysicsBall", "Ball"}, {"Trigger", "Trigger"},
             {"Text", "Text"}, {"UIText", "UI Text"}, {"UIButton", "Button"}, {"UIImage", "UI Panel"},
-            {"Particles", "Particle System"}, {"Audio", "Audio Source"}, {"Camera", "Camera"}};
+            {"Particles", "Particle System"}, {"Audio", "Audio Source"}, {"Camera", "Camera"},
+            {"Tilemap", "Tilemap"}, {"Light", "Light 2D"}};
         GameObject* go = m_scene.createObject(names.value(kind, kind), parent);
         go->transform()->position = pos;
         auto sprite = [go](int shape, QColor color, QPointF size) {
@@ -852,6 +956,26 @@ GameObject* MainWindow::createPreset(const QString& kind, GameObject* parent)
             sr->screenSpace = true;
             sr->sortingOrder = 150;
             go->transform()->position = QPointF(20, 60);
+        } else if (kind == "Tilemap") {
+            auto* tm = static_cast<Tilemap*>(go->addComponent("Tilemap"));
+            tm->collision = true;
+            go->tag = "Ground";
+            go->transform()->position = QPointF();
+            QStringList images = m_project.assets("image");   // 優先挑檔名像 tileset 的圖片
+            for (const QString& img : images)
+                if (img.contains("tile", Qt::CaseInsensitive)) { tm->tileset = img; break; }
+        } else if (kind == "Light") {
+            go->addComponent("Light2D");
+            for (GameObject* o : m_scene.allInOrder()) {   // 燈光需要主攝影機開啟 lighting
+                Camera* cam = o->get<Camera>();
+                if (!cam || !cam->enabled || !o->activeInHierarchy())
+                    continue;
+                if (!cam->lighting) {
+                    cam->lighting = true;
+                    Log::info("已在主攝影機開啟 lighting（燈光效果需要這個選項）");
+                }
+                break;
+            }
         } else if (kind == "Particles") {
             go->addComponent("ParticleSystem");
         } else if (kind == "Audio") {
@@ -1159,7 +1283,8 @@ void MainWindow::hierarchyContextMenu(const QPoint& globalPos)
         const QList<QPair<QString, QString>> kinds = {
             {"Square", "Square"}, {"Circle", "Circle"}, {"Platform", "Platform"}, {"Physics Box", "PhysicsBox"},
             {"Physics Ball", "PhysicsBall"}, {"Particle System", "Particles"}, {"UI Button", "UIButton"},
-            {"UI Text", "UIText"}, {"World Text", "Text"}, {"Camera", "Camera"}};
+            {"UI Text", "UIText"}, {"World Text", "Text"}, {"Tilemap", "Tilemap"}, {"Light 2D", "Light"},
+            {"Camera", "Camera"}};
         for (const auto& k : kinds) {
             QString kind = k.second;
             sub->addAction(k.first, this, [this, kind] { createPreset(kind); });
@@ -1259,7 +1384,9 @@ void MainWindow::play()
     connect(m_runtime, &GameRuntime::quitRequested, this, &MainWindow::stop, Qt::QueuedConnection);
     connect(m_runtime, &GameRuntime::frameFinished, m_sceneView, qOverload<>(&QWidget::update));
     m_gameView->setRuntime(m_runtime);
+    m_profiler->setRuntime(m_runtime);
     m_runtime->startWithJson(json);
+    watchScripts();
     setPlayingUi(true);
     m_tabs->setCurrentWidget(m_gameView);
     m_gameView->setFocus();
@@ -1271,6 +1398,10 @@ void MainWindow::stop()
         return;
     m_runtime->setPaused(true);
     m_gameView->setRuntime(nullptr);
+    m_profiler->setRuntime(nullptr);
+    if (!m_scriptWatcher.files().isEmpty())
+        m_scriptWatcher.removePaths(m_scriptWatcher.files());
+    m_pendingReloads.clear();
     GameRuntime* rt = m_runtime;
     m_runtime = nullptr;          // 從這裡開始 scene() 回到編輯中的場景
     rt->deleteLater();
@@ -1397,14 +1528,16 @@ fields are exposed in the Inspector and can be overridden per game object.</p>
 }</pre>
 <h2>Members of this</h2>
 <ul>
-<li><b>gameObject</b>: name, tag, active, x, y, alive, transform, destroy(), getComponent(type), addComponent(type), getScript(fileName), getParent()</li>
+<li><b>gameObject</b>: name, tag, layer, active, x, y, alive, transform, destroy(), getComponent(type), addComponent(type), getScript(fileName), getScripts(), sendMessage(method, ...args), getParent()</li>
 <li><b>transform</b>: x, y, position {x, y}, rotation, scale {x, y}</li>
 <li><b>sprite</b> (SpriteRenderer): color, size, flipX, flipY, image, shape, frame, columns, rows, sortingOrder</li>
 <li><b>rigidbody</b> (Rigidbody2D): vx, vy, velocity, isGrounded (read-only), gravityScale, bounciness, bodyType</li>
 <li><b>collider</b> (BoxCollider2D): size, offset, isTrigger</li>
 <li><b>text</b> (TextRenderer): text, fontSize, color</li>
-<li><b>camera</b> (Camera): zoom, background</li>
+<li><b>camera</b> (Camera): zoom, background, lighting, ambient</li>
 </ul>
+<p>Any component can be reached with getComponent(type), and every property shown in the Inspector is readable and
+writable, including enabled. Examples: getComponent("Light2D").intensity, getComponent("Tilemap").collision.</p>
 <h2>Component Commands</h2>
 <ul>
 <li>getComponent("SpriteAnimator").clip = "run" switches the active clip.</li>
@@ -1416,7 +1549,7 @@ fields are exposed in the Inspector and can be overridden per game object.</p>
 <li><b>Input</b>: getKey(name), getKeyDown(name), getKeyUp(name), getAxis("Horizontal" | "Vertical"), getMouseButton(i), getMouseButtonDown(i), getMouseButtonUp(i), mouseX, mouseY (world), mouseScreenX, mouseScreenY (screen)</li>
 <li><b>Time</b>: time, deltaTime, unscaledDeltaTime, timeScale (writable), frameCount</li>
 <li><b>Scene</b>: name, find(name), findWithTag(tag), findAllWithTag(tag), instantiate(source, x, y), create(name, x, y), destroy(obj), load(sceneName), reload()</li>
-<li><b>Physics</b>: raycast(x, y, dirX, dirY, maxDistance, ignore) returns {gameObject, x, y, normalX, normalY, distance} or null; overlapPoint(x, y); overlapCircle(x, y, r); gravityX; gravityY</li>
+<li><b>Physics</b>: raycast(x, y, dirX, dirY, maxDistance, ignore, includeTriggers, layerMask) returns {gameObject, x, y, normalX, normalY, distance} or null; overlapPoint(x, y, layerMask) returns a game object or null; overlapCircle(x, y, r, layerMask) returns an array; layer(name) returns a layer index; mask(names) returns a bit mask, e.g. mask(["Ground", "Enemy"]); gravityX; gravityY</li>
 <li><b>Audio</b>: play(clip, volume) returns a handle; playMusic(clip, volume); stopMusic(); stop(handle); stopAll()</li>
 <li><b>Storage</b>: setItem(key, value), getItem(key, defaultValue), hasItem(key), removeItem(key), clear(). Data persists across runs.</li>
 <li><b>Screen</b>: width, height, shake(amount, duration), screenToWorld(x, y)</li>
@@ -1424,7 +1557,28 @@ fields are exposed in the Inspector and can be overridden per game object.</p>
 <li><b>Game</b>: width, height, quit(), random(min, max)</li>
 <li><b>Mathf</b>: clamp(v, a, b), lerp(a, b, t), moveTowards(current, target, maxDelta), distance(x1, y1, x2, y2)</li>
 <li><b>GameData</b>: an empty object that persists across scene loads for the lifetime of the process</li>
+<li><b>Draw</b>: line(x1, y1, x2, y2, color, width), rect(x, y, w, h, color, width), circle(x, y, r, color, width),
+text(x, y, text, color), enabled. Debug shapes in world coordinates, drawn for the current frame only.</li>
 </ul>
+<h2>Tween, Timer, and Events</h2>
+<ul>
+<li><b>Tween.to(target, props, duration, easing, options)</b> animates numbers, colors ("#rrggbb" or "#aarrggbb"),
+and {x, y} values on any object, including components and transforms. Options: delay, loop, yoyo, unscaled,
+onComplete. Returns a handle with then(fn) and stop(). Easing names: linear, easeInQuad, easeOutQuad,
+easeInOutQuad, easeInCubic, easeOutCubic, easeInOutCubic, easeInBack, easeOutBack, easeOutElastic,
+easeOutBounce. A tween stops automatically when its target is destroyed.</li>
+<li><b>Timer</b>: after(seconds, fn) and every(seconds, fn) return an id; cancel(id); cancelAll().
+Pass {unscaled: true} as the third argument to ignore Time.timeScale.</li>
+<li><b>Events</b>: on(name, fn), once(name, fn), off(name, fn), emit(name, ...args). A global message bus;
+all listeners are cleared when a scene is loaded.</li>
+</ul>
+<h2>Collision Layers</h2>
+<p>Each game object belongs to one of eight layers (Inspector, Layer field). Project Settings, Physics Layers,
+defines which pairs of layers collide; pairs that are switched off neither block each other nor raise trigger or
+collision events.</p>
+<h2>Hot Reload</h2>
+<p>Saving a script while the game is running reloads it in place. Functions are replaced; the current values of all
+data fields are kept, so changing a field's initial value takes effect on the next Play.</p>
 <h2>UIButton Actions</h2>
 <p>If Target is empty, the button calls Method on the scripts of its own game object; otherwise it calls Method on
 the game object named by Target. The special methods <code>load:SceneName</code> and <code>quit</code> load a scene
@@ -1433,7 +1587,7 @@ and quit the game, respectively.</p>
 <p>One world unit equals one pixel, the Y axis points up, and positive rotation is counterclockwise. Screen-space (UI)
 elements use pixel coordinates with the origin at the top-left corner and the Y axis pointing down; their position
 denotes the top-left corner of the element.</p>
-<p>Key names: a-z, 0-9, left, right, up, down, space, enter, escape, shift, ctrl, tab.</p>
+<p>Key names: a-z, 0-9, f1-f12, left, right, up, down, space, enter, escape, shift, ctrl, tab.</p>
 )HTML");
     lay->addWidget(browser);
     dlg->resize(760, 700);

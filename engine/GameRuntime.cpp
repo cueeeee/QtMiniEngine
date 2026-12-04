@@ -11,6 +11,7 @@
 #include <QFileInfo>
 #include <QRandomGenerator>
 #include <QSettings>
+#include <QJSValueIterator>
 #include <algorithm>
 #include <climits>
 #include <cmath>
@@ -36,6 +37,8 @@ GameRuntime::GameRuntime(Project* project, QObject* parent)
     auto* audioApi = new AudioApi(this);
     auto* storageApi = new StorageApi(this);
     auto* screenApi = new ScreenApi(this);
+    auto* drawApi = new DrawApi(this);
+    drawApi->setParent(this);
     for (QObject* o : {static_cast<QObject*>(input), static_cast<QObject*>(debug), static_cast<QObject*>(timeApi),
                        static_cast<QObject*>(sceneApi), static_cast<QObject*>(gameApi), static_cast<QObject*>(physicsApi),
                        static_cast<QObject*>(audioApi), static_cast<QObject*>(storageApi), static_cast<QObject*>(screenApi)})
@@ -51,6 +54,7 @@ GameRuntime::GameRuntime(Project* project, QObject* parent)
     expose("Audio", audioApi);
     expose("Storage", storageApi);
     expose("Screen", screenApi);
+    expose("Draw", drawApi);
 
     m_engine->evaluate(R"JS(
 var GameData = {};   // 跨場景保存資料用（例如分數）
@@ -114,16 +118,198 @@ var Mathf = {
     get y() { return this.native.y; },           set y(v) { this.native.y = v; },
     get alive() { return this.native.alive; },
     get transform() { return this.native.getComponent("Transform"); },
+    get layer() { return this.native.layer; },
+    set layer(v) { this.native.layer = (typeof v === "string") ? Physics.layer(v) : v; },
+    // 呼叫這個物件所有腳本上的同名方法：other.sendMessage("takeDamage", 10)
+    sendMessage: function(method) {
+      var args = Array.prototype.slice.call(arguments, 1);
+      var scripts = this.native.getScripts();
+      for (var i = 0; i < scripts.length; i++)
+        if (typeof scripts[i][method] === "function") scripts[i][method].apply(scripts[i], args);
+    },
     destroy: function() { this.native.destroyObject(); },
     getComponent: function(t) { return this.native.getComponent(t); },
     addComponent: function(t) { return this.native.addComponent(t); },
     getScript: function(n) { return this.native.getScript(n || ""); },
     getParent: function() { return this.native.getParent(); },
+    getScripts: function() { return this.native.getScripts(); },
     toString: function() { return "GameObject(" + this.native.name + ")"; }
   };
   return function(native) { var o = Object.create(proto); o.native = native; return o; };
 })()
 )JS");
+
+    // Tween（補間動畫）、Timer（計時器）、Events（事件）——用 JavaScript 實作，每幀由 C++ 呼叫 tick
+    QJSValue lib = m_engine->evaluate(R"JS(
+(function() {
+  var tweens = [], timers = [], listeners = {}, nextId = 1;
+  function report(where, e) {
+    Debug.error(where + ": " + e + (e && e.lineNumber ? " (line " + e.lineNumber + ")" : ""));
+  }
+  function parseColor(s) {
+    var h = String(s).replace("#", "");
+    if (h.length === 6) h = "ff" + h;
+    var n = parseInt(h, 16);
+    return { a: (n >>> 24) & 255, r: (n >>> 16) & 255, g: (n >>> 8) & 255, b: n & 255 };
+  }
+  function hex(c) {
+    function p(v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? "0" : "") + v.toString(16); }
+    return "#" + p(c.a) + p(c.r) + p(c.g) + p(c.b);
+  }
+  var Ease = {
+    linear: function(t) { return t; },
+    easeInQuad: function(t) { return t * t; },
+    easeOutQuad: function(t) { return t * (2 - t); },
+    easeInOutQuad: function(t) { return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t; },
+    easeInCubic: function(t) { return t * t * t; },
+    easeOutCubic: function(t) { var u = t - 1; return u * u * u + 1; },
+    easeInOutCubic: function(t) { return t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1; },
+    easeInBack: function(t) { var c = 1.70158; return (c + 1) * t * t * t - c * t * t; },
+    easeOutBack: function(t) { var c = 1.70158, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; },
+    easeOutElastic: function(t) {
+      if (t === 0 || t === 1) return t;
+      return Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (2 * Math.PI) / 3) + 1;
+    },
+    easeOutBounce: function(t) {
+      var n = 7.5625, d = 2.75;
+      if (t < 1 / d) return n * t * t;
+      if (t < 2 / d) { t -= 1.5 / d; return n * t * t + 0.75; }
+      if (t < 2.5 / d) { t -= 2.25 / d; return n * t * t + 0.9375; }
+      t -= 2.625 / d; return n * t * t + 0.984375;
+    }
+  };
+  function alive(t) {
+    if (!t) return false;
+    if (typeof t.alive === "boolean") return t.alive;
+    if (t.native && typeof t.native.type === "function") return t.native.type() !== "";
+    return true;
+  }
+  function lerp(a, b, k) {
+    if (typeof a === "number") return a + (b - a) * k;
+    if (typeof a === "string" && a.charAt(0) === "#") {
+      var x = parseColor(a), y = parseColor(b);
+      return hex({ a: x.a + (y.a - x.a) * k, r: x.r + (y.r - x.r) * k, g: x.g + (y.g - x.g) * k, b: x.b + (y.b - x.b) * k });
+    }
+    if (a && typeof a === "object") return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+    return k < 1 ? a : b;
+  }
+  function Handle(tw) { this._tw = tw; }
+  Handle.prototype.then = function(fn) { this._tw.done.push(fn); return this; };
+  Handle.prototype.stop = function() { this._tw.dead = true; };
+  var Tween = {
+    Ease: Ease,
+    // Tween.to(this.transform, { x: 100, rotation: 90 }, 0.5, "easeOutBack", { delay, loop, yoyo, unscaled })
+    to: function(target, props, duration, easing, opts) {
+      opts = opts || {};
+      var tw = { target: target, props: props, duration: Math.max(0.0001, duration || 0.3),
+                 ease: typeof easing === "function" ? easing : (Ease[easing] || Ease.easeOutQuad),
+                 delay: opts.delay || 0, loop: opts.loop || 0, yoyo: !!opts.yoyo, unscaled: !!opts.unscaled,
+                 t: 0, from: null, done: [], dead: false, forward: true };
+      if (opts.onComplete) tw.done.push(opts.onComplete);
+      tweens.push(tw);
+      return new Handle(tw);
+    },
+    stopAll: function(target) {
+      tweens.forEach(function(t) { if (!target || t.target === target) t.dead = true; });
+    },
+    get count() { return tweens.length; }
+  };
+  function updateTweens(dt, udt) {
+    var list = tweens.slice();
+    for (var i = 0; i < list.length; i++) {
+      var tw = list[i];
+      if (tw.dead) continue;
+      if (!alive(tw.target)) { tw.dead = true; continue; }
+      var d = tw.unscaled ? udt : dt;
+      if (tw.delay > 0) { tw.delay -= d; continue; }
+      if (!tw.from) {
+        tw.from = {};
+        for (var k in tw.props) {
+          var v = tw.target[k];
+          tw.from[k] = (v && typeof v === "object") ? { x: v.x, y: v.y } : v;
+        }
+      }
+      tw.t += d;
+      var p = Math.min(1, tw.t / tw.duration);
+      var e = tw.ease(tw.forward ? p : 1 - p);
+      for (var key in tw.props) tw.target[key] = lerp(tw.from[key], tw.props[key], e);
+      if (p >= 1) {
+        if (tw.loop !== 0) {
+          if (tw.loop > 0) tw.loop--;
+          tw.t = 0;
+          if (tw.yoyo) tw.forward = !tw.forward;
+        } else {
+          tw.dead = true;
+          for (var j = 0; j < tw.done.length; j++) {
+            try { tw.done[j](); } catch (err) { report("Tween callback", err); }
+          }
+        }
+      }
+    }
+    tweens = tweens.filter(function(t) { return !t.dead; });
+  }
+  var Timer = {
+    after: function(seconds, fn, opts) {
+      var id = nextId++;
+      timers.push({ id: id, t: seconds, fn: fn, repeat: 0, unscaled: !!(opts && opts.unscaled) });
+      return id;
+    },
+    every: function(seconds, fn, opts) {
+      var id = nextId++;
+      timers.push({ id: id, t: seconds, fn: fn, repeat: Math.max(0.001, seconds), unscaled: !!(opts && opts.unscaled) });
+      return id;
+    },
+    cancel: function(id) { timers.forEach(function(t) { if (t.id === id) t.dead = true; }); },
+    cancelAll: function() { timers = []; }
+  };
+  function updateTimers(dt, udt) {
+    var list = timers.slice();
+    for (var i = 0; i < list.length; i++) {
+      var tm = list[i];
+      if (tm.dead) continue;
+      tm.t -= tm.unscaled ? udt : dt;
+      if (tm.t <= 0) {
+        try { tm.fn(); } catch (err) { report("Timer callback", err); }
+        if (tm.repeat > 0) tm.t += tm.repeat; else tm.dead = true;
+      }
+    }
+    timers = timers.filter(function(t) { return !t.dead; });
+  }
+  var Events = {
+    on: function(name, fn) { (listeners[name] = listeners[name] || []).push(fn); return fn; },
+    once: function(name, fn) {
+      var wrap = function() { Events.off(name, wrap); fn.apply(null, arguments); };
+      return Events.on(name, wrap);
+    },
+    off: function(name, fn) {
+      var l = listeners[name];
+      if (!l) return;
+      if (!fn) { delete listeners[name]; return; }
+      var i = l.indexOf(fn);
+      if (i >= 0) l.splice(i, 1);
+    },
+    emit: function(name) {
+      var args = Array.prototype.slice.call(arguments, 1);
+      var l = (listeners[name] || []).slice();
+      for (var i = 0; i < l.length; i++) {
+        try { l[i].apply(null, args); } catch (err) { report("Event \"" + name + "\"", err); }
+      }
+    }
+  };
+  return {
+    Tween: Tween, Timer: Timer, Events: Events,
+    tick: function(dt, udt) { updateTimers(dt, udt); updateTweens(dt, udt); },
+    reset: function() { tweens = []; timers = []; listeners = {}; }
+  };
+})()
+)JS");
+    if (lib.isError())
+        Log::error("內建腳本函式庫載入失敗：" + lib.toString());
+    global.setProperty("Tween", lib.property("Tween"));
+    global.setProperty("Timer", lib.property("Timer"));
+    global.setProperty("Events", lib.property("Events"));
+    m_jsTick = lib.property("tick");
+    m_jsReset = lib.property("reset");
 
     m_timer.setTimerType(Qt::PreciseTimer);
     connect(&m_timer, &QTimer::timeout, this, &GameRuntime::onTimer);
@@ -138,6 +324,8 @@ GameRuntime::~GameRuntime()
     m_compValues.clear();
     m_makeComponent = QJSValue();
     m_makeGameObject = QJSValue();
+    m_jsTick = QJSValue();
+    m_jsReset = QJSValue();
     m_scene.reset();
     m_engine.reset();
 }
@@ -190,6 +378,8 @@ void GameRuntime::stepFrame()
 
 bool GameRuntime::loadJson(const QJsonObject& sceneJson)
 {
+    if (m_jsReset.isCallable())
+        m_jsReset.call();   // 切換場景：清掉舊場景的 Tween / Timer / 事件監聽
     clearRuntimeState();
     m_scene->fromJson(sceneJson);
     m_physics.reset();
@@ -339,6 +529,10 @@ void GameRuntime::tick(double dt)
         m_shakeOffset = QPointF();
     }
 
+    QElapsedTimer phase;
+    phase.start();
+    FrameStats st;
+    m_debug.clear();   // Draw API 的圖形每幀重畫
     processUI();
 
     auto runPhase = [&](const QString& method) {
@@ -357,6 +551,13 @@ void GameRuntime::tick(double dt)
     };
 
     runPhase("update");
+    if (m_jsTick.isCallable()) {
+        QJSValue r = m_jsTick.call({dt, unscaledDeltaTime});
+        if (r.isError())
+            Log::error("Tween / Timer：" + r.toString());
+    }
+    st.updateMs = phase.nsecsElapsed() / 1e6;
+    phase.restart();
 
     // 物理（拆成小步，避免高速穿透）
     int steps = dt <= 0 ? 0 : std::max(1, int(std::ceil(dt / (1.0 / 120.0))));
@@ -373,7 +574,11 @@ void GameRuntime::tick(double dt)
         }
     }
 
+    st.physicsMs = phase.nsecsElapsed() / 1e6;
+    phase.restart();
     runPhase("lateUpdate");
+    st.lateMs = phase.nsecsElapsed() / 1e6;
+    phase.restart();
     updateComponents(dt);
 
     processDestroyQueue();
@@ -381,6 +586,12 @@ void GameRuntime::tick(double dt)
                                      [](const std::unique_ptr<Instance>& in) { return in->go == nullptr; }),
                       m_instances.end());
     Input::endFrame();
+    st.otherMs = phase.nsecsElapsed() / 1e6;
+    st.objects = int(m_scene->allInOrder().size());
+    st.scripts = int(m_instances.size());
+    m_stats.append(st);
+    while (m_stats.size() > 300)
+        m_stats.removeFirst();
 
     if (!m_pendingLoad.isEmpty()) {
         QString name = m_pendingLoad;
@@ -696,6 +907,10 @@ QJSValue GameObjectProxy::getScript(const QString& fileName)
     return go ? m_rt->scriptInstance(go, fileName) : QJSValue(QJSValue::NullValue);
 }
 
+QJSValue GameObjectProxy::getScripts() { return go ? m_rt->scriptInstances(go) : m_rt->engine()->newArray(0); }
+int GameObjectProxy::layer() const { return go ? go->layer : 0; }
+void GameObjectProxy::setLayer(int l) { if (go) go->layer = std::clamp(l, 0, 7); }
+
 QJSValue GameObjectProxy::getParent()
 {
     return go ? m_rt->goValue(go->parent) : QJSValue(QJSValue::NullValue);
@@ -817,11 +1032,11 @@ void PhysicsApi::setGravityX(double v) { m_rt->physics().gravity.setX(v); }
 void PhysicsApi::setGravityY(double v) { m_rt->physics().gravity.setY(v); }
 
 QJSValue PhysicsApi::raycast(double x, double y, double dx, double dy, double maxDist, const QJSValue& ignore,
-                             bool includeTriggers)
+                             bool includeTriggers, int layerMask)
 {
     RaycastHit hit;
     GameObject* ign = ignore.isUndefined() || ignore.isNull() ? nullptr : m_rt->fromValue(ignore);
-    if (!Physics::raycast(m_rt->scene(), QPointF(x, y), QPointF(dx, dy), maxDist, hit, ign, includeTriggers))
+    if (!Physics::raycast(m_rt->scene(), QPointF(x, y), QPointF(dx, dy), maxDist, hit, ign, includeTriggers, layerMask))
         return QJSValue(QJSValue::NullValue);
     QJSValue o = m_rt->engine()->newObject();
     o.setProperty("gameObject", m_rt->goValue(hit.go));
@@ -833,15 +1048,15 @@ QJSValue PhysicsApi::raycast(double x, double y, double dx, double dy, double ma
     return o;
 }
 
-QJSValue PhysicsApi::overlapPoint(double x, double y)
+QJSValue PhysicsApi::overlapPoint(double x, double y, int layerMask)
 {
-    QList<GameObject*> l = Physics::overlapPoint(m_rt->scene(), QPointF(x, y));
+    QList<GameObject*> l = Physics::overlapPoint(m_rt->scene(), QPointF(x, y), layerMask);
     return m_rt->goValue(l.isEmpty() ? nullptr : l.first());
 }
 
-QJSValue PhysicsApi::overlapCircle(double x, double y, double r)
+QJSValue PhysicsApi::overlapCircle(double x, double y, double r, int layerMask)
 {
-    QList<GameObject*> l = Physics::overlapCircle(m_rt->scene(), QPointF(x, y), r);
+    QList<GameObject*> l = Physics::overlapCircle(m_rt->scene(), QPointF(x, y), r, layerMask);
     QJSValue arr = m_rt->engine()->newArray(uint(l.size()));
     for (int i = 0; i < l.size(); ++i)
         arr.setProperty(quint32(i), m_rt->goValue(l[i]));
@@ -928,4 +1143,133 @@ QJSValue ScreenApi::screenToWorld(double x, double y)
     o.setProperty("x", w.x());
     o.setProperty("y", w.y());
     return o;
+}
+
+int PhysicsApi::layer(const QString& name) const { return m_rt->project()->layerIndex(name); }
+
+int PhysicsApi::mask(const QJSValue& layers) const
+{
+    int m = 0;
+    auto add = [&](const QJSValue& v) {
+        int i = v.isNumber() ? v.toInt() : m_rt->project()->layerIndex(v.toString());
+        if (i >= 0 && i < 8)
+            m |= 1 << i;
+    };
+    if (layers.isArray()) {
+        int n = layers.property("length").toInt();
+        for (int i = 0; i < n; ++i)
+            add(layers.property(quint32(i)));
+    } else {
+        add(layers);
+    }
+    return m;
+}
+
+static QColor parseColor(const QString& s)
+{
+    QColor c(s);
+    return c.isValid() ? c : QColor(255, 80, 80);
+}
+
+void DrawApi::line(double x1, double y1, double x2, double y2, const QString& color, double width)
+{
+    if (!m_enabled) return;
+    DebugShape d;
+    d.kind = DebugShape::Line;
+    d.a = QPointF(x1, y1);
+    d.b = QPointF(x2, y2);
+    d.color = parseColor(color);
+    d.width = width;
+    m_rt->debugShapes().append(d);
+}
+
+void DrawApi::rect(double x, double y, double w, double h, const QString& color, double width)
+{
+    if (!m_enabled) return;
+    DebugShape d;
+    d.kind = DebugShape::Rect;
+    d.a = QPointF(x, y);
+    d.b = QPointF(w, h);
+    d.color = parseColor(color);
+    d.width = width;
+    m_rt->debugShapes().append(d);
+}
+
+void DrawApi::circle(double x, double y, double r, const QString& color, double width)
+{
+    if (!m_enabled) return;
+    DebugShape d;
+    d.kind = DebugShape::Circle;
+    d.a = QPointF(x, y);
+    d.radius = r;
+    d.color = parseColor(color);
+    d.width = width;
+    m_rt->debugShapes().append(d);
+}
+
+void DrawApi::text(double x, double y, const QString& text, const QString& color)
+{
+    if (!m_enabled) return;
+    DebugShape d;
+    d.kind = DebugShape::Text;
+    d.a = QPointF(x, y);
+    d.text = text;
+    d.color = parseColor(color);
+    m_rt->debugShapes().append(d);
+}
+
+// ------------------------------------------------------------------ Profiler / 熱重載
+void GameRuntime::recordRenderTime(double ms)
+{
+    if (!m_stats.isEmpty())
+        m_stats.last().renderMs = ms;
+}
+
+QJSValue GameRuntime::scriptInstances(GameObject* go)
+{
+    QJSValue arr = m_engine->newArray();
+    quint32 n = 0;
+    for (auto& in : m_instances)
+        if (in->go == go && in->obj.isObject())
+            arr.setProperty(n++, in->obj);
+    return arr;
+}
+
+int GameRuntime::reloadScript(const QString& relPath)
+{
+    QFile f(m_project->assetAbs(relPath));
+    if (!f.open(QIODevice::ReadOnly))
+        return 0;
+    QString code = ScriptComponent::wrapSource(QString::fromUtf8(f.readAll()));
+    int count = 0;
+    for (auto& in : m_instances) {
+        if (!in->go || in->comp->script != relPath)
+            continue;
+        QJSValue fresh = m_engine->evaluate(code, m_project->assetAbs(relPath), 0);
+        if (fresh.isError() || !fresh.isObject()) {
+            Log::error(QString("%1:%2  熱重載失敗：%3").arg(relPath).arg(fresh.property("lineNumber").toInt()).arg(fresh.toString()));
+            return count;
+        }
+        bool hadState = in->obj.isObject();
+        if (hadState) {
+            // 保留舊物件的資料（欄位、執行中的狀態），只換掉函式
+            QJSValueIterator it(in->obj);
+            while (it.hasNext()) {
+                it.next();
+                if (!it.value().isCallable())
+                    fresh.setProperty(it.name(), it.value());
+            }
+        } else {
+            for (auto f2 = in->comp->fields.constBegin(); f2 != in->comp->fields.constEnd(); ++f2)
+                fresh.setProperty(f2.key(), m_engine->toScriptValue(f2.value()));
+            in->started = false;
+        }
+        in->obj = fresh;
+        in->failed = false;
+        bindComponents(*in);
+        ++count;
+    }
+    if (count)
+        Log::info(QString("已重新載入 %1（%2 個實例，保留執行狀態）").arg(relPath).arg(count));
+    return count;
 }

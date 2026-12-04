@@ -18,6 +18,12 @@ public:
     double gravityX = 0;           // 重力（像素/秒²）
     double gravityY = -980;
     bool pixelArt = false;         // true：圖片放大時不模糊（像素風）
+    static constexpr int kLayers = 8;
+    QStringList layerNames{"Default", "Player", "Enemy", "Ground", "Projectile", "Pickup", "Layer 6", "Layer 7"};
+    quint8 collisionMatrix[kLayers] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};   // bit j = 與圖層 j 碰撞
+    bool layersCollide(int a, int b) const;
+    void setLayersCollide(int a, int b, bool on);
+    int layerIndex(const QString& name) const;
 
     bool load(const QString& dir);
     bool save() const;

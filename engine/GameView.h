@@ -15,6 +15,7 @@ public:
     GameRuntime* runtime() const { return m_rt; }
     QString placeholderText = "按 ▶ Play 開始遊戲";
     bool showStats = false;
+    bool showColliders = false;   // 除錯：顯示碰撞形狀
 
 protected:
     bool event(QEvent* e) override;

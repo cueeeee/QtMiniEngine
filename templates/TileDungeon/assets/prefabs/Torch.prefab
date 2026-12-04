@@ -1,0 +1,68 @@
+{
+  "id": 1005,
+  "name": "Torch",
+  "active": true,
+  "components": [
+    {
+      "type": "Transform",
+      "enabled": true,
+      "position": [
+        0,
+        0
+      ],
+      "rotation": 0,
+      "scale": [
+        1,
+        1
+      ]
+    },
+    {
+      "type": "SpriteRenderer",
+      "enabled": true,
+      "shape": "Rectangle",
+      "image": "sprites/torch.png",
+      "color": "#ffffff",
+      "size": [
+        21,
+        30
+      ],
+      "flipX": false,
+      "flipY": false,
+      "sortingOrder": 2,
+      "columns": 1,
+      "rows": 1,
+      "frame": 0,
+      "screenSpace": false
+    },
+    {
+      "type": "ParticleSystem",
+      "enabled": true,
+      "emitting": true,
+      "rate": 18,
+      "burst": 0,
+      "duration": 0,
+      "maxParticles": 500,
+      "lifetime": 0.5,
+      "speed": 40,
+      "speedRandom": 0.3,
+      "direction": 90,
+      "spread": 30,
+      "gravityScale": 0,
+      "startSize": 7,
+      "endSize": 1,
+      "startColor": "#ffc050",
+      "endColor": "#00ff3000",
+      "shape": "Circle",
+      "emitRadius": 2,
+      "sortingOrder": 3
+    },
+    {
+      "type": "Light2D",
+      "enabled": true,
+      "color": "#ffaa5a",
+      "radius": 240,
+      "intensity": 1.0,
+      "flicker": 0.35
+    }
+  ]
+}

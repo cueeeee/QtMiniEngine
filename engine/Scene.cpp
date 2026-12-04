@@ -97,6 +97,7 @@ GameObject* Scene::instantiateFromJson(const QJsonObject& o, GameObject* parent,
     go->tag = o.value("tag").toString();
     go->active = o.value("active").toBool(true);
     go->prefab = o.value("prefab").toString();
+    go->layer = std::clamp(o.value("layer").toInt(0), 0, 7);
     for (const QJsonValue& cv : o.value("components").toArray()) {
         QJsonObject co = cv.toObject();
         QString type = co.value("type").toString();

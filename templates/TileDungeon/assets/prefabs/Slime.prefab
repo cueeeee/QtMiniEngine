@@ -1,0 +1,86 @@
+{
+  "id": 1004,
+  "name": "Slime",
+  "active": true,
+  "components": [
+    {
+      "type": "Transform",
+      "enabled": true,
+      "position": [
+        0,
+        0
+      ],
+      "rotation": 0,
+      "scale": [
+        1,
+        1
+      ]
+    },
+    {
+      "type": "SpriteRenderer",
+      "enabled": true,
+      "shape": "Rectangle",
+      "image": "sprites/slime_sheet.png",
+      "color": "#ffffff",
+      "size": [
+        40,
+        40
+      ],
+      "flipX": false,
+      "flipY": false,
+      "sortingOrder": 4,
+      "columns": 2,
+      "rows": 1,
+      "frame": 0,
+      "screenSpace": false
+    },
+    {
+      "type": "SpriteAnimator",
+      "enabled": true,
+      "clips": "idle:0-1",
+      "clip": "idle",
+      "fps": 4,
+      "loop": true,
+      "playing": true
+    },
+    {
+      "type": "Rigidbody2D",
+      "enabled": true,
+      "bodyType": "Dynamic",
+      "mass": 1,
+      "gravityScale": 0,
+      "drag": 0,
+      "bounciness": 0,
+      "velocity": [
+        0,
+        0
+      ]
+    },
+    {
+      "type": "BoxCollider2D",
+      "enabled": true,
+      "size": [
+        32,
+        24
+      ],
+      "offset": [
+        0,
+        -6
+      ],
+      "isTrigger": false
+    },
+    {
+      "type": "Script",
+      "enabled": true,
+      "script": "scripts/Slime.js",
+      "fields": {
+        "speed": 60,
+        "chaseSpeed": 115,
+        "sight": 300,
+        "hp": 2
+      }
+    }
+  ],
+  "tag": "Enemy",
+  "layer": 2
+}

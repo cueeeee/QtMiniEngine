@@ -18,6 +18,7 @@ public:
     QString name;
     QString tag;
     bool active = true;
+    int layer = 0;            // 碰撞圖層 0~7（名稱與碰撞矩陣在 Project Settings）
     QString prefab;           // 來自哪個 prefab（assets 相對路徑），空白 = 一般物件
 
     Scene* scene = nullptr;

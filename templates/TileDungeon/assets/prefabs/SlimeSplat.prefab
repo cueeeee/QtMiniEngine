@@ -1,0 +1,50 @@
+{
+  "id": 1002,
+  "name": "SlimeSplat",
+  "active": true,
+  "components": [
+    {
+      "type": "Transform",
+      "enabled": true,
+      "position": [
+        0,
+        0
+      ],
+      "rotation": 0,
+      "scale": [
+        1,
+        1
+      ]
+    },
+    {
+      "type": "ParticleSystem",
+      "enabled": true,
+      "emitting": false,
+      "rate": 0,
+      "burst": 30,
+      "duration": 0,
+      "maxParticles": 500,
+      "lifetime": 0.5,
+      "speed": 150,
+      "speedRandom": 0.3,
+      "direction": 90,
+      "spread": 360,
+      "gravityScale": 0,
+      "startSize": 10,
+      "endSize": 2,
+      "startColor": "#90ff9a",
+      "endColor": "#0040a050",
+      "shape": "Circle",
+      "emitRadius": 0,
+      "sortingOrder": 10
+    },
+    {
+      "type": "Script",
+      "enabled": true,
+      "script": "scripts/Flash.js",
+      "fields": {
+        "lifetime": 0.6
+      }
+    }
+  ]
+}

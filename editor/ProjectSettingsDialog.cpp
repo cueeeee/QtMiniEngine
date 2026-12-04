@@ -5,6 +5,9 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
+#include <QGridLayout>
+#include <QGroupBox>
+#include <QTabWidget>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -15,6 +18,11 @@ ProjectSettingsDialog::ProjectSettingsDialog(Project* project, QWidget* parent) 
 {
     setWindowTitle("Project Settings");
     auto* lay = new QVBoxLayout(this);
+    auto* tabs = new QTabWidget;
+    lay->addWidget(tabs);
+    auto* general = new QWidget;
+    auto* glay = new QVBoxLayout(general);
+    tabs->addTab(general, "General");
     auto* form = new QFormLayout;
     m_name = new QLineEdit(project->name);
     form->addRow("遊戲名稱", m_name);
@@ -56,17 +64,54 @@ ProjectSettingsDialog::ProjectSettingsDialog(Project* project, QWidget* parent) 
     m_pixel = new QCheckBox("像素風（圖片放大不模糊）");
     m_pixel->setChecked(project->pixelArt);
     form->addRow("", m_pixel);
-    lay->addLayout(form);
+    glay->addLayout(form);
 
     auto* hint = new QLabel("提示：重力預設 (0, -980)；做俯視角遊戲（太空射擊、RPG）可以設成 (0, 0)。");
     hint->setWordWrap(true);
     hint->setStyleSheet("color:#999;");
-    lay->addWidget(hint);
+    glay->addWidget(hint);
+    glay->addStretch();
+
+    // ---- 碰撞圖層：名稱 + 互相碰撞的矩陣（對稱，只顯示一半）
+    auto* layers = new QWidget;
+    auto* llay = new QVBoxLayout(layers);
+    tabs->addTab(layers, "Physics Layers");
+    auto* grid = new QGridLayout;
+    grid->setHorizontalSpacing(4);
+    const int n = Project::kLayers;
+    for (int j = 0; j < n; ++j) {   // 欄標題（由右往左排，像 Unity）
+        auto* h = new QLabel(QString::number(n - 1 - j));
+        h->setAlignment(Qt::AlignCenter);
+        grid->addWidget(h, 0, 2 + j);
+    }
+    for (int i = 0; i < n; ++i) {
+        grid->addWidget(new QLabel(QString::number(i)), 1 + i, 0);
+        m_layerNames[i] = new QLineEdit(project->layerNames[i]);
+        m_layerNames[i]->setMaximumWidth(130);
+        if (i == 0)
+            m_layerNames[i]->setReadOnly(true);   // Default 固定
+        grid->addWidget(m_layerNames[i], 1 + i, 1);
+        for (int col = 0; col < n - i; ++col) {
+            int j = n - 1 - col;
+            auto* cb = new QCheckBox;
+            cb->setChecked(project->layersCollide(i, j));
+            cb->setToolTip(QString("圖層 %1 與 %2 會互相碰撞").arg(i).arg(j));
+            m_matrix[i][j] = cb;
+            grid->addWidget(cb, 1 + i, 2 + col, Qt::AlignCenter);
+        }
+    }
+    llay->addLayout(grid);
+    auto* lhint = new QLabel("勾選代表兩個圖層會產生碰撞與觸發事件。物件的圖層在 Inspector 的 Layer 欄位設定；"
+                             "腳本可以用 Physics.raycast(origin, dir, dist, Physics.mask(\"Ground\")) 只偵測特定圖層。");
+    lhint->setWordWrap(true);
+    lhint->setStyleSheet("color:#999;");
+    llay->addWidget(lhint);
+    llay->addStretch();
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     lay->addWidget(buttons);
-    resize(480, sizeHint().height());
+    resize(560, sizeHint().height());
 }
 
 void ProjectSettingsDialog::apply()
@@ -80,5 +125,13 @@ void ProjectSettingsDialog::apply()
     m_project->gravityX = m_gx->value();
     m_project->gravityY = m_gy->value();
     m_project->pixelArt = m_pixel->isChecked();
+    for (int i = 0; i < Project::kLayers; ++i) {
+        QString name = m_layerNames[i]->text().trimmed();
+        if (!name.isEmpty())
+            m_project->layerNames[i] = name;
+        for (int j = i; j < Project::kLayers; ++j)
+            if (m_matrix[i][j])
+                m_project->setLayersCollide(i, j, m_matrix[i][j]->isChecked());
+    }
     m_project->save();
 }

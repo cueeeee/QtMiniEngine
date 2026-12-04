@@ -7,6 +7,7 @@
 #include "Scene.h"
 #include <QJsonObject>
 #include <QMainWindow>
+#include <QFileSystemWatcher>
 #include <QTimer>
 #include <functional>
 
@@ -25,6 +26,9 @@ class InspectorPanel;
 class SceneView;
 class ScriptEditor;
 class AssetIconProvider;
+class TilePalette;
+class ProfilerPanel;
+class QDockWidget;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -63,6 +67,7 @@ public:
     QString newScriptAsset(const QString& suggestedName = QString());   // 回傳 assets 相對路徑
     void openScript(const QString& absPath, int line = 0);
     void openScene(const QString& name);
+    void showTilePalette(bool startPainting);
 
     // Prefab
     void createPrefabFrom(quint64 id);
@@ -103,6 +108,8 @@ private:
     void onAssetActivated(const QModelIndex& index);
     void flushRefresh();
     void replaceWithPrefab(GameObject* go, const QString& relPath);
+    void watchScripts();
+    void onScriptFileChanged(const QString& absPath);
 
     Project m_project;
     Scene m_scene;
@@ -122,6 +129,12 @@ private:
     QPlainTextEdit* m_console = nullptr;
     QCheckBox* m_clearOnPlay = nullptr;
     QLabel* m_playBanner = nullptr;
+    TilePalette* m_tilePalette = nullptr;
+    QDockWidget* m_tileDock = nullptr;
+    ProfilerPanel* m_profiler = nullptr;
+    QDockWidget* m_profilerDock = nullptr;
+    QFileSystemWatcher m_scriptWatcher;   // Play 中腳本存檔 → 熱重載
+    QSet<QString> m_pendingReloads;
 
     QAction* m_playAct = nullptr;
     QAction* m_pauseAct = nullptr;
